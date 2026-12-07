@@ -68,6 +68,11 @@ def sanitize_action(action: dict, allowed_namespaces: set[str]) -> dict:
     action["commands"] = kept
     if dropped:
         action["dropped_commands"] = dropped
+    # A fix whose every command was unsafe leaves nothing for a human to run: treat it as
+    # no fix, so the run escalates instead of asking for approval of an empty command list.
+    if action.get("kind") != "none" and dropped and not kept:
+        notes.append("every proposed command was dropped as unsafe")
+        action["kind"] = "none"
     if notes:
         action["guard_notes"] = notes
     return action

@@ -73,3 +73,27 @@ def test_sanitize_blocks_shell_chaining():
                            "commands": cmds}, ALLOWED)
     assert out["commands"] == [cmds[4]]          # only the safe patch survives
     assert len(out["dropped_commands"]) == 4
+
+
+def test_sanitize_all_commands_dropped_means_no_fix():
+    # config-03: the only fixes for a missing Secret need `secret` commands, which are blocked
+    action = {"kind": "fix_env_var", "namespace": "scenarios", "deployment": "ledger",
+              "commands": ["kubectl create secret generic ledger-db --from-literal=password=<value> -n scenarios",
+                           "kubectl get secret ledger-db -n scenarios"]}
+    out = sanitize_action(action, ALLOWED)
+    assert out["kind"] == "none"
+    assert out["commands"] == []
+    assert len(out["dropped_commands"]) == 2
+    assert "every proposed command was dropped as unsafe" in out["guard_notes"]
+    state = {"diagnosis": {"category": "config", "confidence": 0.9}, "action": out, "grounding": 1.0}
+    assert "no safe fix" in escalation_reason(state, 0.6, 0.5)   # escalates, never reaches approval
+
+
+def test_sanitize_keeps_kind_when_one_command_survives():
+    action = {"kind": "fix_env_var", "namespace": "scenarios", "deployment": "ledger",
+              "commands": ["kubectl create secret generic ledger-db --from-literal=password=<value> -n scenarios",
+                           "kubectl rollout restart deployment/ledger -n scenarios"]}
+    out = sanitize_action(action, ALLOWED)
+    assert out["kind"] == "fix_env_var"
+    assert out["commands"] == [action["commands"][1]]
+    assert "guard_notes" not in out
