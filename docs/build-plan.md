@@ -1,6 +1,6 @@
 Kubernetes Incident Triage Agent: Build Plan
 Nov 25, 2026 · @sandhra royston
-Status (2026-12-07): Phases 1, 2, 3, 4 and 6 done; Phase 5 (reduced: agent only, no executor) next, then Phase 7. CLAUDE.md overrides this plan where they differ; "As built" notes below mark the main differences. Build details: docs/build-notes.md and docs/phase-4-notes.md.
+Status (2026-12-07): Phases 1, 2, 3, 4, 5 (reduced: agent only, no executor) and 6 done; Phase 7 next. CLAUDE.md overrides this plan where they differ; "As built" notes below mark the main differences. Build details: docs/build-notes.md, docs/phase-4-notes.md and docs/phase-5-notes.md.
 Overview
 Build a LangGraph agent that turns a firing Alertmanager alert into an evidence-backed root-cause summary, with every cluster change gated on human approval. Everything runs on k3s inside WSL with 8 GB of memory; only the LLM API and Langfuse Cloud are outside it.
 How one incident flows:
@@ -459,6 +459,12 @@ docker save triage-agent:0.1 | sudo k3s ctr images import -
 sudo systemctl stop docker        # give the memory back
 In agent.yaml and executor.yaml: imagePullPolicy: IfNotPresent, the right serviceAccountName, config.load_incluster_config() in code, memory limits (256Mi agent, 128Mi executor), /healthz probes, and the LLM key, Langfuse keys, database URL and approval secret from a Kubernetes Secret. Expose the agent as Service triage-agent on port 8080 in triage, which is the URL already set in the Alertmanager config.
 Optional: a NetworkPolicy so only the agent pod can reach the executor (k3s enforces NetworkPolicy by default).
+As built (Phase 5, 2026-12-07; details in docs/phase-5-notes.md):
+• Agent only: no executor, no executor ServiceAccount or Role, no NetworkPolicy. A human applies approved fixes.
+• RBAC: namespaced Role in scenarios (not a ClusterRole), bound to ServiceAccount triage-agent in triage. Rules match the tools' calls only: pods get/list, pods/log get, events list, deployments get (no services, configmaps, replicasets, watch). Proof: scripts/rbac_proof.sh -> docs/rbac-proof.txt, 45/45 passed (auth can-i plus real calls with the pod's token).
+• Image: two-stage Dockerfile, uv sync --locked --no-install-project --no-dev, allowlist .dockerignore, user 10001, tag 0.1.0, imagePullPolicy Never (imported into k3s; docker save --platform linux/amd64 to skip Docker 29's attestation manifest).
+• Deployment: 1 replica, Recreate, read-only root filesystem with a /tmp emptyDir, capabilities dropped, seccomp RuntimeDefault, startup/readiness/liveness probes on /healthz, 256Mi request / 384Mi limit (128Mi at rest), no CPU limit. Secret created from .env on the command line, never committed.
+• Webhook now http://triage-agent.triage.svc:8080/alerts (helm upgrade pinned to chart 93.11.0). A real PodCrashLooping alert reached the pod, paused at approval, survived a pod delete and was approved.
 Phase 6: Langfuse Cloud tracing
 Done when one incident shows up in Langfuse as a single session with every node, tool call, token count and cost. Set this up at the start of Phase 3, not at the end.
 1.  Sign up for Langfuse Cloud (Hobby plan, no card), create a project and copy its public and secret keys.
@@ -532,9 +538,9 @@ Week 2: Tools and graph
 Week 3: Approval, persistence, deploy
 [x] PostgresSaver and FastAPI endpoints (4.2, 4.3); approvals table dropped (decision in graph state); flapping-alert dedupe added
 [x] Restart test passes (4.4)
-[ ] RBAC applied; kubectl auth can-i checks saved (5.1, agent only)
+[x] RBAC applied; kubectl auth can-i checks saved (5.1, agent only; docs/rbac-proof.txt)
 [-] Executor service with re-validation (5.2): dropped, a human applies approved fixes
-[ ] Agent and executor running in the cluster; a real alert flows end to end (5.3)
+[x] Agent running in the cluster; a real alert flows end to end, survives a pod delete (5.3, no executor)
 Week 4: Evaluation and write-up
 [ ] Expand to 20–40 scenarios with expected.yaml written first (1.3)
 [ ] Eval runner and LLM judge; spot-check the judge (7.2)
