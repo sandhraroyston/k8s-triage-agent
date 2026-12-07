@@ -121,20 +121,49 @@ Also list the lines to change in the project status file. Keep it short and fact
      (64 hex, old token gets 401); Docker Engine 29.10.1 in WSL, used via `sudo docker` (jarvis is not in the
      `docker` group on purpose: that group is root-equivalent)
   1. `Dockerfile` (uv, deps layer first, non-root) + `.dockerignore` (.env, .venv, logs/, .git)
-  2. `docker build`, `docker save | sudo k3s ctr images import -`, stop Docker (cluster change: image)
-  3. `deploy/agent-rbac.yaml`: ServiceAccount + get/list/watch on pods, pods/log, events, services, configmaps,
-     deployments, replicasets; no Secrets, no write verbs. DECIDE: namespaced Role in `scenarios` (recommended, tools
-     are allowlisted to it) or ClusterRole
-  4. Secret created by the user on the command line (keys, DATABASE_URL, token; never committed, never shown to
-     Claude); non-secret env in the Deployment: PROM_URL=http://kps-kube-prometheus-stack-prometheus.monitoring.svc:9090,
-     DB host postgres.triage.svc. `agent/k8s.py` already falls back from in-cluster to kubeconfig
-  5. `deploy/agent.yaml`: Deployment (1 replica, strategy Recreate, /healthz probes, memory limit ~384Mi to tune,
-     non-root, no privilege escalation) + Service `triage-agent` port 8080 in `triage`
-  6. `kubectl auth can-i` checks (yes: get pods/log; no: delete pods, get secrets, patch deployments) -> `docs/rbac-proof.txt`
-  7. Webhook URL in `deploy/kps-values.yaml` -> `http://triage-agent.triage.svc:8080/alerts`, `helm upgrade`; then STOP
-     the laptop uvicorn (two processes = two running sets = duplicate runs)
-  8. End to end: break crashloop-01, run pauses, `kubectl delete pod` the agent, still awaiting_approval, approve via
-     `kubectl port-forward svc/triage-agent 8080` (~1 model run, ~$0.005)
+  2. DONE 2026-12-07: image `triage-agent:0.1.0` (545MB disk, 95.9MB compressed) imported into k3s with
+     `sudo docker save --platform linux/amd64 ... | sudo k3s ctr images import -` (--platform skips Docker 29's
+     attestation manifest); Docker stopped (`systemctl stop docker.socket docker`). A plain `docker run` of the
+     full app fails at import: `agent/k8s.py` needs in-cluster config or kubeconfig, so the pod must keep
+     `automountServiceAccountToken` on. Rebuild: start Docker, new tag (0.1.1), repeat build + import
+  3. DONE 2026-12-07 (applied): `deploy/agent-rbac.yaml`: ServiceAccount `triage-agent` in `triage`; namespaced
+     Role + RoleBinding `triage-agent-read` in `scenarios` (user chose Role over ClusterRole). Rules match the
+     tools' API calls only: pods get/list, pods/log get, events list, deployments get. No watch, services,
+     configmaps, replicasets (unused). Extra lines in `auth can-i --list` (self*reviews create,
+     clustertrustbundles read, /healthz etc.) are Kubernetes defaults for every authenticated user
+  4. DONE 2026-12-07 (applied): Secret `triage-agent` in `triage`, built from `.env` in a subshell with
+     `--from-env-file=<(printf ...)` (values never printed, never on disk, not in `ps`). Keys: OPENAI_API_KEY,
+     LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, APPROVAL_TOKEN (64), DATABASE_URL (host rewritten to
+     postgres.triage.svc). Check with `kubectl -n triage describe secret triage-agent` (sizes only).
+     Rotating a key = delete + re-create the Secret, then restart the pod. Not encrypted at rest (k3s default)
+     Non-secret env goes in the Deployment: PROM_URL=http://kps-kube-prometheus-stack-prometheus.monitoring.svc:9090,
+     LLM_MODEL, limits, LANGFUSE_BASE_URL/HOST, ALLOWED_NAMESPACES=scenarios
+  5. DONE 2026-12-07 (applied): `deploy/agent.yaml`: Deployment `triage-agent` (1 replica, Recreate,
+     imagePullPolicy Never, UID 10001, readOnlyRootFilesystem + /tmp emptyDir, caps dropped, seccomp
+     RuntimeDefault, startup/readiness/liveness on /healthz, 256Mi request / 384Mi limit, no CPU limit) + ClusterIP
+     Service `triage-agent:8080`. Langfuse is the US region (`.env` LANGFUSE_BASE_URL; its LANGFUSE_HOST was a stale
+     EU value). 128Mi at rest. Pod reads runs the laptop stored (same Postgres). Pod logs:
+     `kubectl -n triage logs deploy/triage-agent` (not logs/api.log). Port-forward for checks:
+     `kubectl -n triage port-forward svc/triage-agent 18080:8080` in a WSL terminal (not Windows)
+  6. DONE 2026-12-07: `scripts/rbac_proof.sh | tee docs/rbac-proof.txt` (read-only, exit 0 = all pass).
+     Part 1: 38 `auth can-i --as` checks (5 needed reads yes; writes, exec/portforward/eviction, secrets incl. its
+     own, other namespaces, bind/escalate/impersonate/token, `* *` no). Part 2: the pod's own token via
+     `kubectl exec -i` + agent.k8s: list pods allowed, delete/patch (dry_run=All, nonexistent names) and
+     secrets/other namespaces 403. Result: all passed. Re-run after any RBAC change
+  7. DONE 2026-12-07: webhook -> `http://triage-agent.triage.svc:8080/alerts`; `helm upgrade ... --version 93.11.0
+     -f deploy/kps-values.yaml` (revision 10; live values compared first, only the URL differed); Alertmanager
+     reloaded 15:02:54Z. Laptop uvicorn stopped (the pod's uvicorn is visible in `ps` as /app/.venv/...: leave it).
+     Alertmanager's status API masks URLs as <secret>: check the `...-alertmanager-generated` Secret instead.
+     Free path test: `amtool alert add` inside the Alertmanager pod with namespace=phase5-test -> POST /alerts 200,
+     run started, escalates before any model call. Without --start, Alertmanager sets startsAt = endsAt
+  8. DONE 2026-12-07: crashloop-01 -> real PodCrashLooping reached the pod -> run
+     `40f6fd853ceb5041-2026-12-07T15:14:14.425Z` (crashloop, conf 0.95, grounding 0.8, 5 tool calls) paused;
+     agent pod deleted, new pod still showed awaiting_approval; approved via port-forward 18080. 1 model run
+     (~$0.005). DeploymentReplicasUnavailable was skipped: `open run e4d6cfd767765367-2026-12-07T10:43:14.425Z`, a
+     third Phase 4 run step 0 missed (DRU's fingerprint has no crashing-pod label, so it repeats every rerun of the
+     scenario); rejected. A port-forward to a svc dies with its pod: restart it after a pod restart.
+     Stale-run check (read-only, in the pod): `kubectl -n triage exec -i deploy/triage-agent -- python -` with
+     agent.store + GET /runs per thread -> 11 threads, 3 approved, 8 escalated, none open
   9. `docs/phase-5-notes.md`, update CLAUDE.md, build-notes, build-plan
   Optional, user decides: restore the Phase 1 rule fixes (see open items)
 - Phase 7: 12 scenarios (3 variants x 4 types) with `expected.yaml` written before any run; eval runner (break the

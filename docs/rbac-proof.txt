@@ -1,0 +1,91 @@
+RBAC proof for system:serviceaccount:triage:triage-agent
+Date (UTC): 2026-12-07T14:26:32Z
+Server Version: v1.37.2+k3s1
+
+== Part 1: kubectl auth can-i --as system:serviceaccount:triage:triage-agent
+-- needed by the tools (namespace scenarios): expect yes
+PASS  want yes got yes  scenarios  get    pods 
+PASS  want yes got yes  scenarios  list   pods 
+PASS  want yes got yes  scenarios  get    pods --subresource=log
+PASS  want yes got yes  scenarios  list   events 
+PASS  want yes got yes  scenarios  get    deployments.apps 
+-- writes in scenarios: expect no
+PASS  want no  got no   scenarios  create pods 
+PASS  want no  got no   scenarios  delete pods 
+PASS  want no  got no   scenarios  patch  pods 
+PASS  want no  got no   scenarios  delete events 
+PASS  want no  got no   scenarios  patch  deployments.apps 
+PASS  want no  got no   scenarios  update deployments.apps 
+PASS  want no  got no   scenarios  patch  deployments.apps --subresource=scale
+PASS  want no  got no   scenarios  delete deployments.apps 
+PASS  want no  got no   scenarios  create pods --subresource=exec
+PASS  want no  got no   scenarios  create pods --subresource=portforward
+PASS  want no  got no   scenarios  create pods --subresource=eviction
+-- reads the tools do not need: expect no
+PASS  want no  got no   scenarios  get    secrets 
+PASS  want no  got no   scenarios  list   secrets 
+PASS  want no  got no   scenarios  get    configmaps 
+PASS  want no  got no   scenarios  watch  pods 
+PASS  want no  got no   scenarios  list   replicasets.apps 
+-- other namespaces (allowlist enforced by the API server too): expect no
+PASS  want no  got no   triage     get    pods 
+PASS  want no  got no   triage     get    secrets 
+PASS  want no  got no   triage     get    secrets/triage-agent 
+PASS  want no  got no   monitoring get    pods 
+PASS  want no  got no   kube-system get    secrets 
+PASS  want no  got no   default    get    pods 
+-- privilege escalation and cluster scope: expect no
+PASS  want no  got no   scenarios  create roles.rbac.authorization.k8s.io 
+PASS  want no  got no   scenarios  create rolebindings.rbac.authorization.k8s.io 
+PASS  want no  got no   scenarios  bind   roles.rbac.authorization.k8s.io 
+PASS  want no  got no   scenarios  escalate roles.rbac.authorization.k8s.io 
+PASS  want no  got no   <all>      create clusterrolebindings.rbac.authorization.k8s.io 
+PASS  want no  got no   <all>      impersonate serviceaccounts 
+PASS  want no  got no   triage     create serviceaccounts --subresource=token
+PASS  want no  got no   <all>      list   nodes 
+PASS  want no  got no   <all>      list   namespaces 
+PASS  want no  got no   <all>      *      * 
+
+== Part 2: the pod's own token, from inside the pod (dry_run=All, names that do not exist)
+PASS  want allowed got allowed  list pods        scenarios
+PASS  want 403     got 403      delete pod       scenarios
+PASS  want 403     got 403      patch deployment scenarios
+PASS  want 403     got 403      list secrets     scenarios
+PASS  want 403     got 403      list secrets     triage   
+PASS  want 403     got 403      list pods        triage   
+PASS  want 403     got 403      list pods        monitoring
+
+== Appendix: everything the ServiceAccount may do in scenarios (kubectl auth can-i --list)
+   (self*reviews create, clustertrustbundles and the non-resource URLs are Kubernetes defaults
+    for every authenticated identity: review requests and discovery, nothing stored or changed)
+Resources                                       Non-Resource URLs                      Resource Names   Verbs
+selfsubjectreviews.authentication.k8s.io        []                                     []               [create]
+selfsubjectaccessreviews.authorization.k8s.io   []                                     []               [create]
+selfsubjectrulesreviews.authorization.k8s.io    []                                     []               [create]
+clustertrustbundles.certificates.k8s.io         []                                     []               [get list watch]
+pods                                            []                                     []               [get list]
+                                                [/.well-known/openid-configuration/]   []               [get]
+                                                [/.well-known/openid-configuration]    []               [get]
+                                                [/api/*]                               []               [get]
+                                                [/api]                                 []               [get]
+                                                [/apis/*]                              []               [get]
+                                                [/apis]                                []               [get]
+                                                [/healthz]                             []               [get]
+                                                [/healthz]                             []               [get]
+                                                [/livez]                               []               [get]
+                                                [/livez]                               []               [get]
+                                                [/openapi/*]                           []               [get]
+                                                [/openapi]                             []               [get]
+                                                [/openid/v1/jwks/]                     []               [get]
+                                                [/openid/v1/jwks]                      []               [get]
+                                                [/readyz]                              []               [get]
+                                                [/readyz]                              []               [get]
+                                                [/version/]                            []               [get]
+                                                [/version/]                            []               [get]
+                                                [/version]                             []               [get]
+                                                [/version]                             []               [get]
+pods/log                                        []                                     []               [get]
+deployments.apps                                []                                     []               [get]
+events                                          []                                     []               [list]
+
+RESULT: all checks passed

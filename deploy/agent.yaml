@@ -1,0 +1,93 @@
+# The triage agent API inside the cluster (Phase 5).
+#
+# Needs, created earlier:
+#   deploy/agent-rbac.yaml          ServiceAccount triage-agent (read-only Role in `scenarios`)
+#   Secret triage-agent (triage)    OPENAI_API_KEY, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY,
+#                                   APPROVAL_TOKEN, DATABASE_URL (created on the command line, not in git)
+#   image triage-agent:0.1.0        imported into k3s containerd (no registry)
+#
+# Non-secret settings are here in plain sight; secrets come only from the Secret.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: triage-agent
+  namespace: triage
+  labels: { app: triage-agent }
+spec:
+  replicas: 1                     # the running set lives in one process: two pods = duplicate runs
+  strategy:
+    type: Recreate                # never two pods at once, not even during a rollout
+  selector:
+    matchLabels: { app: triage-agent }
+  template:
+    metadata:
+      labels: { app: triage-agent }
+    spec:
+      serviceAccountName: triage-agent
+      automountServiceAccountToken: true   # required: agent/k8s.py loads in-cluster config at import
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: api
+          image: triage-agent:0.1.0
+          imagePullPolicy: Never        # imported with `k3s ctr images import`; never pull
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - secretRef: { name: triage-agent }
+          env:
+            - { name: PROM_URL, value: "http://kps-kube-prometheus-stack-prometheus.monitoring.svc:9090" }
+            - { name: ALLOWED_NAMESPACES, value: "scenarios" }
+            - { name: MAX_TOOL_OUTPUT, value: "4000" }
+            - { name: LOG_TAIL_LINES, value: "200" }
+            - { name: LLM_MODEL, value: "openai:gpt-4.1-mini" }
+            - { name: LLM_TEMPERATURE, value: "0" }
+            - { name: LLM_MAX_TOKENS, value: "2048" }
+            - { name: MAX_TOOL_CALLS, value: "8" }
+            - { name: MIN_CONFIDENCE, value: "0.6" }
+            - { name: MIN_GROUNDING, value: "0.5" }
+            - { name: LANGFUSE_BASE_URL, value: "https://us.cloud.langfuse.com" }   # US-region project
+            - { name: LANGFUSE_HOST, value: "https://us.cloud.langfuse.com" }       # older name, same value
+            - { name: RECORD_ALERTS, value: "0" }   # /app is read-only; recordings are a laptop feature
+            - { name: HOME, value: "/tmp" }         # the app user has no home; any library cache goes to /tmp
+          resources:
+            requests: { cpu: 50m, memory: 256Mi }
+            limits: { memory: 384Mi }             # no CPU limit: throttling would only slow runs down
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+          # The app answers only after lifespan: imports, Postgres pool, checkpointer setup.
+          startupProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 2
+            failureThreshold: 30          # up to 60 s to start
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          livenessProbe:                  # generous: a restart kills runs mid-gather (they show `stopped`)
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: triage-agent
+  namespace: triage
+spec:
+  selector: { app: triage-agent }
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

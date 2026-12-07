@@ -1,0 +1,51 @@
+# Read-only identity for the in-cluster triage agent.
+#
+# The agent pod runs in `triage` (next to Postgres) but may only read the `scenarios`
+# namespace: a Role there, bound to a ServiceAccount from `triage`. This repeats the
+# ALLOWED_NAMESPACES check in agent/tools.py at the API-server level (defence in depth).
+#
+# Rules match exactly the API calls in agent/tools.py, nothing more:
+#   list_pods      -> apps deployments get, pods list
+#   describe_pod   -> pods get
+#   get_pod_events -> events list
+#   get_pod_logs   -> pods/log get
+# No secrets, no configmaps, no write verbs, no watch (the tools never watch),
+# no pods/exec or pods/portforward.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: triage-agent
+  namespace: triage
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: triage-agent-read
+  namespace: scenarios
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["list"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: triage-agent-read
+  namespace: scenarios
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: triage-agent-read
+subjects:
+  - kind: ServiceAccount
+    name: triage-agent
+    namespace: triage

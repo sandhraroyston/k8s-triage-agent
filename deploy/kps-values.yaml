@@ -26,5 +26,6 @@ alertmanager:
       - name: 'null'
       - name: triage-agent
         webhook_configs:
-          - url: http://172.26.253.138:8080/alerts
+          # Phase 5: the in-cluster agent (deploy/agent.yaml). During development this was the WSL IP.
+          - url: http://triage-agent.triage.svc:8080/alerts
             send_resolved: true
