@@ -34,7 +34,7 @@ The agent is read-only: a human applies approved fixes. There is no executor ser
 ## Environment
 
 - Windows laptop, WSL2 with 8 GB, k3s (Traefik and ServiceLB disabled), Helm. WSL user: jarvis, repo: ~/k8s-triage-agent
-- Python 3.12 via uv (`uv add`, `uv run`). Tests: `uv run pytest -q` (46 passing at the end of Phase 4)
+- Python 3.12 via uv (`uv add`, `uv run`). Tests: `uv run pytest -q` (53 passing after Phase 7 step 4)
 - kube-prometheus-stack release `kps` in namespace `monitoring`; Postgres (postgres:16-alpine) in `triage`; broken test apps in `scenarios`
 - Model: OpenAI gpt-4.1-mini via langchain-openai and `init_chat_model` (`LLM_MODEL=openai:gpt-4.1-mini`)
 - Tracing: Langfuse Cloud (SDK v5, `LANGFUSE_BASE_URL`), one session per incident (`thread_id`)
@@ -167,6 +167,17 @@ Also list the lines to change in the project status file. Keep it short and fact
     `sanitize_action` sets kind `none` when every command was dropped. oom-03 key_evidence adds 32Mi; results must
     note the baseline gets `log-shipper` from the alert's container label
   - `scenarios/expected.yaml` is FROZEN once the first eval run starts
+  - Step 3 DONE (5a71912): `sanitize_action` sets kind `none` + guard note "every proposed command was dropped as
+    unsafe" when commands were proposed and all dropped -> "no safe fix" escalation. Not covered (user may decide):
+    a kind with ZERO proposed commands still reaches approval. Pod still runs image 0.1.0 (old guard); eval runs
+    in-process, so unaffected; rebuild 0.1.1 later
+  - Step 4: `eval/rubric.md` (principle: correct = a human can apply the right fix from the diagnosis alone AND it
+    states a specific fact not in the alert; restating the alert = partly_correct for every type; wrong component
+    (container, variable, key, file, ConfigMap, Secret, port, path) = wrong; hedge = correct only if the primary
+    claim is right and the alternative doesn't change the fix; one worked example per verdict). `eval/judge.py`:
+    prompt = rubric "Judge instructions" + "Worked examples" sections word for word; blind input (answer key,
+    alert 5 fields, diagnosis root_cause + quote texts); no diagnosis = wrong without a call; key_evidence aligned
+    to key order; gpt-4.1 temp 0. `tests/test_judge.py` (5, fake model). Rubric may change only before the first run
   - Step 2 DONE (applied 2026-12-07): PodCrashLooping `max_over_time(...[3m]) >= 1`, DeploymentReplicasUnavailable
     `max by (namespace, deployment)` (no kube-state-metrics pod/container labels any more); keep_firing_for 5m on
     all four; live == file, all `health: ok`. `deploy/alert-rules.yaml` is FROZEN until Phase 7 ends.
