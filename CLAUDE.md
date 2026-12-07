@@ -123,8 +123,8 @@ Details, decisions and live numbers: `docs/phase-5-notes.md`.
   awaiting_approval, and all four rules have `keep_firing_for: 5m` (applied 2026-12-07). Cause: each restart
   cleared CrashLoopBackOff for 45-75 s and restarted the `for: 1m` timer. `scripts/prom_range.py` (read-only)
   prints Prometheus range queries as time ranges
-- Docs drift, decide with the user: build-notes Phase 1 describes `max_over_time[3m]`, `max by (namespace,
-  deployment)`, `annotations.summary` and `deployment` in `group_by`, but none is in `deploy/` or the cluster
+- Docs drift: `max_over_time[3m]` and `max by` APPLIED in Phase 7 step 2. Still open (decide with the user): see the
+  list under "Phase 7 decisions", step 2
 - Known limits: a run killed mid-gather is not resumed (shows `stopped`); one uvicorn worker / one replica; usage lost
   on restart; an awaiting_approval run blocks its fingerprint with no timeout (seen live in Phase 5: a forgotten Phase 4
   run blocked DeploymentReplicasUnavailable for 4.5 h). Phase 5 adds: Secrets not encrypted at rest (k3s default),
@@ -167,6 +167,14 @@ Also list the lines to change in the project status file. Keep it short and fact
     `sanitize_action` sets kind `none` when every command was dropped. oom-03 key_evidence adds 32Mi; results must
     note the baseline gets `log-shipper` from the alert's container label
   - `scenarios/expected.yaml` is FROZEN once the first eval run starts
+  - Step 2 DONE (applied 2026-12-07): PodCrashLooping `max_over_time(...[3m]) >= 1`, DeploymentReplicasUnavailable
+    `max by (namespace, deployment)` (no kube-state-metrics pod/container labels any more); keep_firing_for 5m on
+    all four; live == file, all `health: ok`. `deploy/alert-rules.yaml` is FROZEN until Phase 7 ends.
+    Docs-vs-config differences listed, NOT fixed (user decides later): group_by has no `deployment` (with max by,
+    DRU alerts of different deployments now share one Alertmanager group; eval unaffected, it doesn't use the
+    webhook); repeat_interval 4h is undocumented (build-notes suggests 5m for dev); build-notes says `routes: []`
+    but the chart's Watchdog -> 'null' sub-route is live; build-notes rule table + line 71 correction now outdated;
+    `annotations.summary` never existed (0 recordings have it); 31 raw recordings undocumented
 - Phase 7 (NEXT, do not start without the user): 12 scenarios (3 variants x 4 types) with `expected.yaml` written before any run; eval runner (break the
   scenario, post the alert, wait for approval or escalation, auto-reject, score, clean up); LLM judge with 10-20% hand
   check; no-tools baseline from alert text only; reuse `UsageCounter` and `summarize_runs.py`; one CSV of results
