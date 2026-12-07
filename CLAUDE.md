@@ -102,8 +102,6 @@ Details, decisions and live numbers: `docs/phase-4-notes.md`.
   prints Prometheus range queries as time ranges
 - Docs drift, decide with the user: build-notes Phase 1 describes `max_over_time[3m]`, `max by (namespace,
   deployment)`, `annotations.summary` and `deployment` in `group_by`, but none is in `deploy/` or the cluster
-- Run `58b887a579b5bf40-2026-12-07T10:46:14.425Z` and `e4d6cfd767765367-2026-12-07T10:46:14.425Z` are still
-  awaiting_approval; the first blocks new PodCrashLooping runs for orders-api until approved or rejected
 - Known limits: a run killed mid-gather is not resumed (shows `stopped`); one uvicorn worker; usage lost on restart;
   an awaiting_approval run blocks its fingerprint with no timeout
 - Model quirks seen live, prompts unchanged: category `config` instead of `crashloop` for a missing env var (once);
@@ -119,7 +117,9 @@ Also list the lines to change in the project status file. Keep it short and fact
 
 - Phase 5 (reduced, NEXT; plan agreed in outline, start at step 0 when the user says so). Done when a real alert
   reaches the in-cluster agent and `kubectl auth can-i` proves it cannot change anything. Steps:
-  0. Prep: approve/reject the 2 awaiting_approval runs, generate a new APPROVAL_TOKEN, check Docker is available
+  0. DONE 2026-12-07: both Phase 4 runs were already rejected (escalated); APPROVAL_TOKEN rotated in `.env`
+     (64 hex, old token gets 401); Docker Engine 29.10.1 in WSL, used via `sudo docker` (jarvis is not in the
+     `docker` group on purpose: that group is root-equivalent)
   1. `Dockerfile` (uv, deps layer first, non-root) + `.dockerignore` (.env, .venv, logs/, .git)
   2. `docker build`, `docker save | sudo k3s ctr images import -`, stop Docker (cluster change: image)
   3. `deploy/agent-rbac.yaml`: ServiceAccount + get/list/watch on pods, pods/log, events, services, configmaps,

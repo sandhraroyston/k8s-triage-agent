@@ -1,0 +1,9 @@
+# Allowlist: ignore everything, then let in only what the image needs.
+# Anything new in the repo (.env, logs/, recordings/, .venv, .git, keys) stays out by default.
+*
+!pyproject.toml
+!uv.lock
+!agent/
+!api/
+**/__pycache__
+**/*.pyc
