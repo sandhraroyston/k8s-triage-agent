@@ -1,0 +1,15 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: billing-api, namespace: scenarios }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: billing-api } }
+  template:
+    metadata: { labels: { app: billing-api } }
+    spec:
+      containers:
+      - name: api
+        image: python:3.12-alpine
+        command: ["python", "-c", "import os; print('billing-api starting'); port = int(os.environ['PORT'])"]
+        env:
+        - { name: PORT, value: "eighty" }

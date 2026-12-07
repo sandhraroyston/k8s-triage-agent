@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: image-resizer, namespace: scenarios }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: image-resizer } }
+  template:
+    metadata: { labels: { app: image-resizer } }
+    spec:
+      containers:
+      - name: resizer
+        image: python:3.12-alpine
+        # A leak: keeps every 10 MiB buffer (b'x' * n is really written, so it counts as used memory).
+        command:
+        - python
+        - -c
+        - |
+          import time
+          buffers = []
+          while True:
+              buffers.append(b"x" * (10 * 1024 * 1024))
+              print(f"resize cache holds {len(buffers) * 10} MiB", flush=True)
+              time.sleep(1)
+        resources:
+          requests: { memory: 64Mi }
+          limits: { memory: 128Mi }

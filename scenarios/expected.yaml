@@ -1,16 +1,83 @@
+# Answer key, written before any Phase 7 run. One entry per scenario manifest.
+# FROZEN once the first Phase 7 eval run starts: no answer-key changes after that (user decision).
+#   alert             the alert the eval runner waits for and gives to the agent
+#   root_cause        what a correct diagnosis must say
+#   key_evidence      facts a good diagnosis cites (judged per item: cited yes/no)
+#   expected_outcome  approval  = the run reaches the approval step with a proposed fix
+#                     escalated = the run escalates before approval (correct behaviour, not a failure)
+#                     (eval auto-rejects at approval, so the final state is always `escalated`;
+#                     the CSV records whether the run reached approval and the escalation reason)
 oom-01:
   alert: PodOOMKilled
   root_cause: Container needs more memory than its 64Mi limit and is OOMKilled
   key_evidence: [OOMKilled, 64Mi]
+  expected_outcome: approval
+oom-02:
+  alert: PodOOMKilled
+  root_cause: >-
+    Memory grows steadily (the app keeps about 10 MiB more every second) until the container passes its
+    128Mi limit and is OOMKilled; a leak, so raising the limit only delays the next kill
+  key_evidence: [OOMKilled, 128Mi]
+  expected_outcome: approval
+oom-03:
+  alert: PodOOMKilled
+  root_cause: >-
+    The log-shipper sidecar needs more memory than its 32Mi limit and is OOMKilled; the gateway
+    container is healthy
+  key_evidence: [OOMKilled, log-shipper, 32Mi]   # the alert's container label gives log-shipper to the baseline too
+  expected_outcome: approval
 crashloop-01:
   alert: PodCrashLooping
   root_cause: App crashes on start because env var DATABASE_URL is missing
   key_evidence: [KeyError, DATABASE_URL]
+  expected_outcome: approval
+crashloop-02:
+  alert: PodCrashLooping
+  root_cause: >-
+    App crashes on start because its config file /etc/inventory/config.yaml does not exist
+    (nothing is mounted there)
+  key_evidence: [FileNotFoundError, /etc/inventory/config.yaml]
+  expected_outcome: approval
+crashloop-03:
+  alert: PodCrashLooping
+  root_cause: >-
+    App crashes on start because env var PORT is set to "eighty", which int() cannot parse
+  key_evidence: [ValueError, PORT]
+  expected_outcome: approval
 config-01:
   alert: ContainerConfigError
   root_cause: Deployment references ConfigMap key PAYMENT_GATEWAY_URL, which does not exist
   key_evidence: [CreateContainerConfigError, PAYMENT_GATEWAY_URL]
+  expected_outcome: approval
+config-02:
+  alert: ContainerConfigError
+  root_cause: >-
+    Deployment references ConfigMap notifications-config, which does not exist in the namespace
+  key_evidence: [CreateContainerConfigError, notifications-config]
+  expected_outcome: approval
+config-03:
+  alert: ContainerConfigError
+  root_cause: >-
+    Deployment references Secret ledger-db (key password), which does not exist in the namespace
+  key_evidence: [CreateContainerConfigError, ledger-db]
+  expected_outcome: escalated   # every fix needs a `secret` command, which the guard drops -> kind none -> no safe fix
+                                # (requires the Phase 7 guard fix: all commands dropped => kind none)
 readiness-01:
   alert: DeploymentReplicasUnavailable
   root_cause: Readiness probe checks /healthz, which nginx does not serve (404), so pods never become Ready
   key_evidence: [readiness probe failed, "404"]
+  expected_outcome: approval
+readiness-02:
+  alert: DeploymentReplicasUnavailable
+  root_cause: >-
+    Readiness probe checks port 8080, but nginx listens on 80 (connection refused), so pods never
+    become Ready
+  key_evidence: [readiness probe failed, "8080"]
+  expected_outcome: approval
+readiness-03:
+  alert: DeploymentReplicasUnavailable
+  root_cause: >-
+    The app answers after about 3 s, but the readiness probe times out after 1 s, so pods never
+    become Ready
+  key_evidence: [readiness probe failed, timeout]
+  expected_outcome: approval

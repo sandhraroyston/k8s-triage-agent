@@ -1,0 +1,13 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: inventory-sync, namespace: scenarios }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: inventory-sync } }
+  template:
+    metadata: { labels: { app: inventory-sync } }
+    spec:
+      containers:
+      - name: sync
+        image: python:3.12-alpine
+        command: ["python", "-c", "print('inventory-sync starting'); cfg = open('/etc/inventory/config.yaml').read()"]

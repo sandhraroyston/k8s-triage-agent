@@ -1,0 +1,18 @@
+# No Secret is created. The agent cannot read Secrets (RBAC), but the pod's events name the
+# missing one.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ledger, namespace: scenarios }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: ledger } }
+  template:
+    metadata: { labels: { app: ledger } }
+    spec:
+      containers:
+      - name: ledger
+        image: nginx:1.27-alpine
+        env:
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef: { name: ledger-db, key: password }

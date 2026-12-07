@@ -144,6 +144,29 @@ Also list the lines to change in the project status file. Keep it short and fact
 ## Later phases (do not start without the user)
 
 - Optional, user decides: restore the Phase 1 rule fixes (see open items, docs drift)
+- Phase 7 decisions (user, 2026-12-07):
+  - Runs in-process on the laptop (InMemorySaver), on REAL alerts: an Alertmanager silence for `scenarios` during
+    eval; the runner breaks a scenario, waits until its alert (expected.yaml `alert`) is active in Alertmanager,
+    takes that alert, runs the graph, auto-rejects
+  - Break each scenario ONCE, run the agent 3 times back to back on that alert (separate thread ids), clean up.
+    The 36 baseline runs are separate (no cluster needed). CSV records the repeat number. Report total correct /36
+    and per-scenario consistency (scenarios correct 3/3, 2/3, 1/3, 0/3)
+  - Judge gpt-4.1, temperature 0, structured output, one-sentence reason per score. It sees only the expected.yaml
+    entry + the diagnosis, never which config produced it; order shuffled. Rubric (correct / partly correct / wrong
+    + key_evidence yes/no per item) written into eval/ and SHOWN TO THE USER before any run
+  - Hand check: pick 10 runs (mixed agent/baseline, include some "wrong") into a file the user labels; report
+    judge-vs-user agreement
+  - Scenarios: 8 new variants (crashloop/oom/config/readiness -02 and -03), each a different root cause;
+    `expected.yaml` has `expected_outcome` per entry (approval | escalated before approval); CSV records the actual
+    one. Before any run, show the user each alert's labels/annotations (no leak of the cause to the baseline)
+  - Baseline: same alert JSON (alert_summary), same model, DIAGNOSE_SYSTEM unchanged with no evidence, same Diagnosis
+    schema, same judge; no grounding/escalation. Report category accuracy, root-cause accuracy and "unknown" rate
+    separately. Optional side check: a "best guess" baseline prompt in eval/, 12 runs, not the headline.
+    `agent/prompts.py` stays untouched
+  - config-03 expected_outcome `escalated`, which needs a guard fix (own step, 2 unit tests, before any eval run):
+    `sanitize_action` sets kind `none` when every command was dropped. oom-03 key_evidence adds 32Mi; results must
+    note the baseline gets `log-shipper` from the alert's container label
+  - `scenarios/expected.yaml` is FROZEN once the first eval run starts
 - Phase 7 (NEXT, do not start without the user): 12 scenarios (3 variants x 4 types) with `expected.yaml` written before any run; eval runner (break the
   scenario, post the alert, wait for approval or escalation, auto-reject, score, clean up); LLM judge with 10-20% hand
   check; no-tools baseline from alert text only; reuse `UsageCounter` and `summarize_runs.py`; one CSV of results

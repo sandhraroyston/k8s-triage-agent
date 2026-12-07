@@ -548,9 +548,15 @@ Fix
 API refused to start
 APPROVAL_TOKEN not yet in .env
 Generated a token; the startup check worked as designed
+tail: cannot open 'logs/api.log'
+The logs/ folder did not exist, so tee could not create the file
+mkdir -p logs (logs/ is git-ignored)
 Log lines lost across a restart
 Ctrl+C also stops tee; restarting without -a overwrote the file
 tee -a logs/api.log
+A kubectl get pods -w started with ! kept running in the background
+A watch never exits
+Run watches in a separate terminal; use plain kubectl get with !
 Four paused runs for one PodCrashLooping incident (10:46, 10:49, 10:53, 10:59 UTC)
 The alert flapped; each firing had a new startsAt, so a new thread_id
 Fingerprint check above; the three later runs were rejected as duplicates
@@ -561,8 +567,97 @@ Results
 Tests: 15 -> 46 passing, about 3 s, no model calls.
 Live runs from crashloop-01: approve (200, then 409 on a second approve), reject (escalated with the reason), and the restart test: a run paused at approval, uvicorn stopped and started as a new process (PID 751601 -> 772647), the run still awaiting_approval, approved, finished. Resume took 23-25 ms.
 Live flap check, no model calls: an alert with the flapping fingerprint and a new startsAt was skipped with "open run 58b887a579b5bf40-2026-12-07T10:46:14.425Z"; the rejected runs for that fingerprint did not block.
-Findings for later: the category once came back config instead of crashloop for a missing env var; proposed commands contain &lt;value&gt; instead of <value> (from the model); the Phase 1 alert-rule fixes (max by, annotations.summary, group_by deployment) were documented but never applied; decide whether to restore them.
+Findings for later: the category once came back config instead of crashloop for a missing env var; proposed commands contain &lt;value&gt; instead of <value> (from the model); the Phase 1 alert-rule fixes (max by, annotations.summary, group_by deployment) were documented but never applied; decide whether to restore them. Run A used 5 tool calls (grounding 0.75) where runs B and C on the same recording used 3; cause not confirmed. Thread ids contain ":" and work in URLs (curl sends %3A, FastAPI decodes it; covered by a test).
 New script: scripts/prom_range.py prints a Prometheus range query as time ranges per series (read-only; used for the flap investigation).
 Spend in Phase 4: about $0.04 (3 posted runs + 5 started by Alertmanager).
 Hand-off to Phase 5
 The API runs on the laptop and reaches Prometheus and Postgres through port-forwards. Phase 5 packages it as one image, deploys it in triage as Deployment + Service triage-agent with a read-only ClusterRole (no Secrets, no write verbs), reads config from a Kubernetes Secret, uses load_incluster_config() and in-cluster URLs, points the webhook at http://triage-agent.triage.svc:8080/alerts, and saves kubectl auth can-i output as proof. It still runs as one replica, because the running set is in process memory.
+Phase 5: The agent in the cluster, read-only
+Phase 5 moved the triage API from a uvicorn process on the laptop into the cluster: one image, a read-only ServiceAccount limited to the scenarios namespace, a Secret built from .env on the command line, a hardened Deployment and a Service that Alertmanager's webhook now calls. Reduced scope: no executor; a human applies approved fixes. No Python code changed. Full details: docs/phase-5-notes.md.
+Done when met (2026-12-07): a real PodCrashLooping alert went Alertmanager -> triage-agent.triage.svc -> run paused at approval; the agent pod was deleted, the new pod still showed the run awaiting_approval, and it was approved through the new pod. scripts/rbac_proof.sh shows the agent cannot change anything (45 checks, all passed, docs/rbac-proof.txt).
+File
+Role
+Dockerfile
+Two stages. Build: uv image, uv sync --locked --no-install-project --no-dev on pyproject.toml + uv.lock first, then agent/ and api/. Runtime: python:3.12-slim-bookworm, user 10001, code owned by root, uvicorn with 1 worker
+.dockerignore
+Allowlist: everything ignored except pyproject.toml, uv.lock, agent/, api/
+deploy/agent-rbac.yaml
+ServiceAccount triage-agent (triage); Role + RoleBinding triage-agent-read in scenarios: pods get/list, pods/log get, events list, deployments get
+deploy/agent.yaml
+Deployment triage-agent + ClusterIP Service triage-agent:8080 in triage. Secrets via envFrom secretRef, other settings as plain env
+deploy/kps-values.yaml
+Webhook URL: WSL IP -> http://triage-agent.triage.svc:8080/alerts
+scripts/rbac_proof.sh, docs/rbac-proof.txt
+Read-only proof: 38 kubectl auth can-i --as checks + 7 real API calls with the pod's own token; exit 0 only if all pass. Output saved
+Secret triage-agent (cluster only, never in git)
+OPENAI_API_KEY, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, APPROVAL_TOKEN, DATABASE_URL (host postgres.triage.svc)
+How it was built (steps)
+1.  Prep: checked the Phase 4 runs, rotated APPROVAL_TOKEN in .env (64 hex characters, written by sed without printing), checked Docker (Engine 29.10.1 in WSL).
+2.  Dockerfile + .dockerignore; uv lock --check confirmed the lockfile matches.
+3.  sudo docker build -t triage-agent:0.1.0 . (context 660 kB); checked the image: uid 10001, no .env, /app read-only, dependencies import. Imported into k3s with sudo docker save --platform linux/amd64 triage-agent:0.1.0 | sudo k3s ctr images import -; Docker stopped to free RAM.
+4.  RBAC: server dry run, apply, kubectl auth can-i --list as the ServiceAccount.
+5.  Secret from .env in a subshell; kubectl describe secret showed 5 keys and their sizes only.
+6.  Deployment + Service: compared every non-secret setting with .env without printing values, server dry run, apply, rollout status; startup log "ready: Postgres checkpointer set up"; 128Mi at rest; the pod read a run the laptop had stored.
+7.  RBAC proof script, saved to docs/rbac-proof.txt.
+8.  Webhook: compared live Helm values with the file (only the URL differed), helm upgrade pinned to chart 93.11.0 (revision 10), stopped the laptop uvicorn, confirmed Alertmanager reloaded the new URL, sent a free test alert with amtool.
+9.  End to end: broke crashloop-01, run paused, agent pod deleted, run still waiting in the new pod, approved; scenario deleted; checked no run was left open.
+Design decisions
+• Dependencies layer before the code: a code change rebuilds in seconds; the 91-package layer stays cached. --locked fails the build if uv.lock is out of date, so the image has exactly the tested versions. --no-dev keeps pytest and ruff out.
+• Two stages, both Debian bookworm with Python 3.12: no uv or cache in the runtime image, and compiled wheels (psycopg-binary, pydantic-core) match its C library.
+• Numeric USER 10001: Kubernetes runAsNonRoot can only verify a numeric user. Code owned by root, so the app cannot change it.
+• .dockerignore as an allowlist: .env, logs/, recordings/, .git and any file added later stay out by default.
+• Tag 0.1.0 with imagePullPolicy: Never and no registry: the image lives only in k3s containerd; :latest would default to pull Always and try Docker Hub.
+• sudo docker instead of adding the user to the docker group, because that group is root-equivalent.
+• Namespaced Role in scenarios (not the ClusterRole from the plan), bound to a ServiceAccount in triage: the API server enforces the same namespace limit as ALLOWED_NAMESPACES (defence in depth). The agent cannot read triage (Postgres, its own Secret) or monitoring.
+• RBAC rules taken from the tools' actual API calls: the plan's services, configmaps, replicasets and watch were unused and left out. No Secrets, exec, portforward, eviction or write verbs.
+• Secret created with kubectl create secret --from-env-file=<(printf ...) from .env in a subshell: values never printed, never on disk, not in the process list. Only real secrets in the Secret; settings stay as plain env in the Deployment, reviewable in git.
+• 1 replica with strategy Recreate: the running set and the start lock live in the process, so two pods even during a rollout would mean duplicate runs. Cost: 10-20 s downtime per rollout; Alertmanager retries.
+• automountServiceAccountToken: true on purpose, with a comment: agent/k8s.py loads in-cluster config at import, so the pod cannot start without the token.
+• readOnlyRootFilesystem with a 64Mi /tmp emptyDir and HOME=/tmp; allowPrivilegeEscalation false; all capabilities dropped; seccomp RuntimeDefault.
+• Probes on /healthz: startup up to 60 s (imports, pool, setup()), readiness, and a generous liveness (3 x 20 s) because a restart kills runs mid-gather.
+• Memory 256Mi request / 384Mi limit, CPU request 50m, no CPU limit: the memory limit protects the 8 GB node; a CPU limit would only slow runs down.
+• Webhook to the Service DNS name, which survives wsl --shutdown (the WSL IP did not). helm upgrade pinned to the installed chart version and run only after comparing live values with the file.
+• The RBAC proof uses two independent checks: the policy (auth can-i as the ServiceAccount) and the real credential (API calls with the pod's token). Write attempts use dry_run=All on names that do not exist, so even a wrong RBAC rule could not change anything; a correct one answers 403 before the object is looked up.
+Problems hit and fixes
+Problem
+Cause
+Fix
+permission denied on /var/run/docker.sock
+User not in the docker group
+sudo docker (kept out of the group on purpose)
+Full app import in a plain docker run failed: ConfigException "Service host/port is not set", then "Invalid kube-config file"
+agent/k8s.py needs in-cluster config or a kubeconfig; a plain container has neither
+Expected outside a pod; checked the dependencies without agent.k8s; the pod loads in-cluster config
+LANGFUSE_BASE_URL differed from the Deployment's EU value
+The Langfuse project is in the US region; .env's LANGFUSE_HOST was a stale EU value (SDK v5 reads BASE_URL)
+Deployment uses https://us.cloud.langfuse.com for both; found by a check that compares without printing values
+curl to the port-forward failed
+Port-forward not running in WSL (a Windows one is not reachable from WSL)
+Run port-forwards in a WSL terminal
+"kube<all>system" in the RBAC proof
+The label code replaced the first "-" in any namespace name
+Label set only when the namespace is exactly "-"
+kubectl create --raw to Alertmanager returned UnsupportedMediaType
+kubectl does not send Content-Type: application/json
+amtool alert add inside the Alertmanager pod
+Alertmanager's status API showed url: <secret>
+Alertmanager masks webhook URLs
+Read the operator's alertmanager-...-generated Secret and the "Completed loading of configuration file" log line
+Laptop :8080 still answered after "stopping" uvicorn
+The laptop uvicorn from earlier was still running
+kill its uv run PID; the pod's uvicorn also shows in ps (/app/.venv/...) and must be left alone
+Approve after the pod delete: "Empty reply", then "Failed to connect"
+A port-forward to a Service attaches to one pod and dies with it
+Start a new port-forward after any pod restart
+DeploymentReplicasUnavailable started no run
+"open run e4d6cfd767765367-2026-12-07T10:43:14.425Z": a third Phase 4 run, still awaiting approval, that the prep step missed
+Rejected it; a read-only script in the pod listed all 11 stored threads: none open
+Results
+Tests: 46 passing (no Python code changed). RBAC proof: 45/45. Image 545 MB on disk, 95.9 MB compressed. Pod memory at rest 128Mi of 384Mi.
+Free path test: a synthetic alert (namespace phase5-test) went Alertmanager -> pod in 9.9 s and escalated before any model call.
+Live run: 40f6fd853ceb5041-2026-12-07T15:14:14.425Z, PodCrashLooping, category crashloop, confidence 0.95, grounding 0.8, 5 tool calls, correct cause (DATABASE_URL missing). Survived the pod delete (f9pf2 -> hftx4), approved.
+Findings for later: an awaiting_approval run with no timeout blocked its fingerprint for 4.5 hours (seen live); DeploymentReplicasUnavailable has the same fingerprint on every rerun of a scenario (its pod label is the kube-state-metrics pod), so the Phase 7 runner must close each DRU run; this run used 5 tool calls (dev-set max 4, cap 8); proposed commands still contain &lt;value&gt;.
+Known limits added: Secrets not encrypted at rest (k3s default), no NetworkPolicy, manual image rebuilds, 10-20 s downtime per rollout.
+Spend in Phase 5: 1 model run, about $0.005 (about $4.85 left, estimate).
+Hand-off to Phase 7
+The agent runs in the cluster and cannot change anything. Phase 7 measures it: 12 scenarios (the four -01 scenarios plus two new variants of each type, each a different root cause), answer keys written before any run, an eval runner, a no-tools baseline and an LLM judge. Decided so far (2026-12-07): runs in-process on the laptop on the real alerts, with the webhook silenced for scenarios during eval; each scenario broken once and run 3 times on the same alert; 36 baseline runs separately (same alert, model, diagnose prompt and schema, no tools); judge gpt-4.1, blind and shuffled, rubric shown to the user before any run; 10 runs hand-labelled by the user; expected.yaml frozen at the first run. Before the first run: a guard fix (a proposed action whose commands were all dropped becomes kind none, so it escalates).

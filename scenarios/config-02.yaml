@@ -1,0 +1,18 @@
+# No ConfigMap is created: the one the Deployment refers to does not exist at all
+# (config-01 has the ConfigMap but not the key).
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: notifications, namespace: scenarios }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: notifications } }
+  template:
+    metadata: { labels: { app: notifications } }
+    spec:
+      containers:
+      - name: notifier
+        image: nginx:1.27-alpine
+        env:
+        - name: SMTP_HOST
+          valueFrom:
+            configMapKeyRef: { name: notifications-config, key: SMTP_HOST }

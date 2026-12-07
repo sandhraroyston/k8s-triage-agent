@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: api-gateway, namespace: scenarios }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: api-gateway } }
+  template:
+    metadata: { labels: { app: api-gateway } }
+    spec:
+      containers:
+      - name: gateway                     # healthy main container
+        image: nginx:1.27-alpine
+        resources:
+          requests: { memory: 32Mi }
+          limits: { memory: 64Mi }
+      - name: log-shipper                 # the sidecar is the one that runs out of memory
+        image: polinux/stress
+        command: ["stress"]
+        args: ["--vm", "1", "--vm-bytes", "100M", "--vm-hang", "1"]
+        resources:
+          requests: { memory: 16Mi }
+          limits: { memory: 32Mi }

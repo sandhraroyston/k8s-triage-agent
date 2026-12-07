@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: search-api, namespace: scenarios }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: search-api } }
+  template:
+    metadata: { labels: { app: search-api } }
+    spec:
+      containers:
+      - name: api
+        image: python:3.12-alpine
+        # Every request takes 3 s; the probe gives up after 1 s.
+        command:
+        - python
+        - -c
+        - |
+          import http.server, time
+          class Handler(http.server.BaseHTTPRequestHandler):
+              def do_GET(self):
+                  time.sleep(3)
+                  self.send_response(200)
+                  self.end_headers()
+                  self.wfile.write(b"ok")
+          print("search-api listening on 8080", flush=True)
+          http.server.ThreadingHTTPServer(("", 8080), Handler).serve_forever()
+        readinessProbe:
+          httpGet: { path: /, port: 8080 }
+          periodSeconds: 5
+          timeoutSeconds: 1
