@@ -9,3 +9,6 @@ wheels/
 # Virtual environments
 .venv
 .env
+
+# Local API logs (alert payloads, thread ids, decisions)
+logs/
