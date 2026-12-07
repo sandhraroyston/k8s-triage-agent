@@ -1,0 +1,5 @@
+{"stage": "agent", "started": "2026-12-07T19:08:55.208Z", "git": "9ed17c0", "scenarios": ["config-01"], "repeats": 3, "silence": ["9adce477-b489-4b94-810c-0d6619e3df45"]}
+{"stage": "agent", "started": "2026-12-07T19:10:34.702Z", "git": "9ed17c0", "scenarios": ["config-01"], "repeats": 3, "silence": ["9adce477-b489-4b94-810c-0d6619e3df45"]}
+{"stage": "baseline", "started": "2026-12-07T19:13:01.822Z", "git": "9ed17c0", "repeats": 3}
+{"stage": "bestguess", "started": "2026-12-07T19:13:09.778Z", "git": "9ed17c0", "repeats": 1}
+{"stage": "judge", "started": "2026-12-07T19:13:14.409Z", "git": "9ed17c0", "seed": 66387, "todo": 7}

@@ -1,0 +1,9 @@
+WARNING triage: ESCALATE ContainerConfigError scenarios/payments-7cd9b55dff-wf2pq: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The container 'payments' cannot start because the required key 'PAYMENT_GATEWAY_URL' is missing from the ConfigMap 'scenarios/payments-config'.
+WARNING triage: ESCALATE ContainerConfigError scenarios/payments-7cd9b55dff-wf2pq: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The container 'payments' cannot find the key 'PAYMENT_GATEWAY_URL' in the ConfigMap 'scenarios/payments-config', causing container configuration failure.
+WARNING triage: ESCALATE ContainerConfigError scenarios/payments-7cd9b55dff-wf2pq: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The container 'payments' cannot start because the required key 'PAYMENT_GATEWAY_URL' is missing in the ConfigMap 'scenarios/payments-config'.
+
+### config-01: apply, wait up to 600s for ContainerConfigError
+config-01: alert after 10.5s (fingerprint 49ab30725abea9ab)
+  r1: config | approval=True (expected approval) | tools 2 | $0.00345 | The container 'payments' cannot start because the required key 'PAYMENT_GATEWAY_URL' is mi
+  r2: config | approval=True (expected approval) | tools 3 | $0.00363 | The container 'payments' cannot find the key 'PAYMENT_GATEWAY_URL' in the ConfigMap 'scena
+  r3: config | approval=True (expected approval) | tools 2 | $0.00351 | The container 'payments' cannot start because the required key 'PAYMENT_GATEWAY_URL' is mi

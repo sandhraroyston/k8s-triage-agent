@@ -178,6 +178,27 @@ Also list the lines to change in the project status file. Keep it short and fact
     prompt = rubric "Judge instructions" + "Worked examples" sections word for word; blind input (answer key,
     alert 5 fields, diagnosis root_cause + quote texts); no diagnosis = wrong without a call; key_evidence aligned
     to key order; gpt-4.1 temp 0. `tests/test_judge.py` (5, fake model). Rubric may change only before the first run
+  - Step 5: SILENCE ACTIVE `9adce477-b489-4b94-810c-0d6619e3df45` (namespace="scenarios", ends 2026-12-08 18:00:22
+    UTC): broken scenarios do NOT reach the pod. Extend before it ends if the eval continues; expire at the end of
+    Phase 7 (`amtool silence expire <id>` in the Alertmanager pod). `eval/alerts.py`: read alerts via
+    `kubectl get --raw` (`python -m eval.alerts <scenario> --wait N`); `tests/test_alerts.py` (3). Tests: 56.
+    Checked by hand: crashloop-02/03, oom-02/03 (no leak; crashloop-03 alert took ~5 min: fast crashes are rarely
+    scraped as CrashLoopBackOff, max_over_time[3m] makes it fire). Rest: `bash eval/check_scenarios.sh 2>&1 | tee
+    eval/scenario-checks.txt` (all 12, separate WSL terminal; aborts without the silence)
+  - Step 6: `eval/run_eval.py` stages agent | baseline | bestguess | judge (resumable; runs.jsonl, judgments.jsonl,
+    alerts/<scenario>.json, meta.jsonl in --out). Agent stage preflight: silence, Prometheus, Postgres, empty
+    `scenarios`; alert wait 600 s; alerts older than the apply ignored (keep_firing_for). `eval/baseline.py`
+    (DIAGNOSE_* unchanged + evidence_digest([]); BEST_GUESS_SYSTEM). `tests/test_eval_runner.py` (7). Tests: 63
+  - Step 5 DONE: `eval/scenario-checks.txt` 12/12 alerts fired, all suppressed, no leak (alert after: oom 81-103 s,
+    crashloop 266-276 s, config 82-93 s, readiness 174-184 s). readiness-03 events also show "connection refused"
+    at start-up (distractor). `get_pod_events` filters by pod name, so old events of deleted pods are not seen
+  - Step 7 DONE (2026-12-07, dry run config-01 in `eval/results/dry-run`, ~$0.036): agent 3/3 correct, baseline
+    0/3 (2 unknown), bestguess partly_correct; judge ~$0.0034/call. Found + fixed: the 30 s margin in the stale-alert
+    filter picked up an aborted attempt's alert (deleted pod); preflight now fails loudly; stdout line-buffered.
+    expected.yaml and rubric.md are FROZEN from here
+  - Step 8 NEXT: full run into `eval/results/phase7` (command in the step 7 reply: agent && baseline && bestguess &&
+    judge, each `| tee eval/results/phase7-<stage>.log`, WSL terminal, ~1 h, ~$0.45). Before it: silence still
+    active (extend if needed), port-forwards 9090 + 5432 running, `scenarios` empty, steps 5-7 committed
   - Step 2 DONE (applied 2026-12-07): PodCrashLooping `max_over_time(...[3m]) >= 1`, DeploymentReplicasUnavailable
     `max by (namespace, deployment)` (no kube-state-metrics pod/container labels any more); keep_firing_for 5m on
     all four; live == file, all `health: ok`. `deploy/alert-rules.yaml` is FROZEN until Phase 7 ends.

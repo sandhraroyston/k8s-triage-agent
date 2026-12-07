@@ -1,0 +1,525 @@
+Scenario check 2026-12-07T18:33:21Z: oom-01 oom-02 oom-03 crashloop-01 crashloop-02 crashloop-03 config-01 config-02 config-03 readiness-01 readiness-02 readiness-03
+silence active: 9adce477-b489-4b94-810c-0d6619e3df45
+== cleanup of any scenario left over
+No resources found in scenarios namespace.
+
+########## oom-01 (deployment report-worker) 18:33:24
+deployment.apps/report-worker created
+oom-01: 1 PodOOMKilled alert(s) for deployment report-worker
+{
+  "state": "suppressed",
+  "silenced_by": [
+    "9adce477-b489-4b94-810c-0d6619e3df45"
+  ],
+  "startsAt": "2026-12-07T18:34:44.425Z",
+  "fingerprint": "62efd52c383dea78",
+  "labels": {
+    "alertname": "PodOOMKilled",
+    "container": "worker",
+    "endpoint": "http",
+    "instance": "10.42.0.67:8080",
+    "job": "kube-state-metrics",
+    "namespace": "scenarios",
+    "pod": "report-worker-7b4c79f899-b29f6",
+    "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+    "reason": "OOMKilled",
+    "service": "kps-kube-state-metrics",
+    "uid": "e688508a-1656-4766-82ac-658cf41b2d5d"
+  },
+  "annotations": {},
+  "seen_by_agent_and_baseline": {
+    "alertname": "PodOOMKilled",
+    "namespace": "scenarios",
+    "pod": "report-worker-7b4c79f899-b29f6",
+    "container": "worker"
+  }
+}
+-- alert after 103 s (exit 0)
+-- pod
+NAME                             READY   STATUS             RESTARTS      AGE
+report-worker-7b4c79f899-b29f6   0/1     CrashLoopBackOff   3 (50s ago)   103s
+   worker ready=false restarts=3 waiting=CrashLoopBackOff last=OOMKilled
+-- events (unique, this deployment's pods)
+ BackOff Back-off restarting failed container worker in pod report-worker-7b4c79f899-b29f6_scenarios(e688508a-1656-4766-82ac-658cf41b2d5d)
+-- logs (previous container if it restarted, else current; last 3 lines per container)
+stress: info: [1] dispatching hogs: 0 cpu, 0 io, 1 vm, 0 hdd
+deployment.apps "report-worker" deleted from scenarios namespace
+
+########## oom-02 (deployment image-resizer) 18:35:10
+deployment.apps/image-resizer created
+oom-02: 1 PodOOMKilled alert(s) for deployment image-resizer
+{
+  "state": "suppressed",
+  "silenced_by": [
+    "9adce477-b489-4b94-810c-0d6619e3df45"
+  ],
+  "startsAt": "2026-12-07T18:36:14.425Z",
+  "fingerprint": "5faf83c20dfd3a50",
+  "labels": {
+    "alertname": "PodOOMKilled",
+    "container": "resizer",
+    "endpoint": "http",
+    "instance": "10.42.0.67:8080",
+    "job": "kube-state-metrics",
+    "namespace": "scenarios",
+    "pod": "image-resizer-7f4f94c99d-x22jm",
+    "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+    "reason": "OOMKilled",
+    "service": "kps-kube-state-metrics",
+    "uid": "a458b178-b83b-42dd-963b-f3b7ee8aa315"
+  },
+  "annotations": {},
+  "seen_by_agent_and_baseline": {
+    "alertname": "PodOOMKilled",
+    "namespace": "scenarios",
+    "pod": "image-resizer-7f4f94c99d-x22jm",
+    "container": "resizer"
+  }
+}
+-- alert after 93 s (exit 0)
+-- pod
+NAME                             READY   STATUS    RESTARTS      AGE
+image-resizer-7f4f94c99d-x22jm   1/1     Running   3 (41s ago)   93s
+   resizer ready=true restarts=3 waiting= last=OOMKilled
+-- events (unique, this deployment's pods)
+ BackOff Back-off restarting failed container resizer in pod image-resizer-7f4f94c99d-2d67g_scenarios(e1727ddc-c510-4871-ab90-e0409a709f49)
+ BackOff Back-off restarting failed container resizer in pod image-resizer-7f4f94c99d-x22jm_scenarios(a458b178-b83b-42dd-963b-f3b7ee8aa315)
+-- logs (previous container if it restarted, else current; last 3 lines per container)
+resize cache holds 100 MiB
+resize cache holds 110 MiB
+resize cache holds 120 MiB
+deployment.apps "image-resizer" deleted from scenarios namespace
+
+########## oom-03 (deployment api-gateway) 18:36:44
+deployment.apps/api-gateway created
+oom-03: 1 PodOOMKilled alert(s) for deployment api-gateway
+{
+  "state": "suppressed",
+  "silenced_by": [
+    "9adce477-b489-4b94-810c-0d6619e3df45"
+  ],
+  "startsAt": "2026-12-07T18:37:44.425Z",
+  "fingerprint": "fc17dff3557d5075",
+  "labels": {
+    "alertname": "PodOOMKilled",
+    "container": "log-shipper",
+    "endpoint": "http",
+    "instance": "10.42.0.67:8080",
+    "job": "kube-state-metrics",
+    "namespace": "scenarios",
+    "pod": "api-gateway-67c88d79bb-qthp9",
+    "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+    "reason": "OOMKilled",
+    "service": "kps-kube-state-metrics",
+    "uid": "d6659241-8d83-46bb-b2c3-27af84628fac"
+  },
+  "annotations": {},
+  "seen_by_agent_and_baseline": {
+    "alertname": "PodOOMKilled",
+    "namespace": "scenarios",
+    "pod": "api-gateway-67c88d79bb-qthp9",
+    "container": "log-shipper"
+  }
+}
+-- alert after 81 s (exit 0)
+-- pod
+NAME                           READY   STATUS      RESTARTS      AGE
+api-gateway-67c88d79bb-qthp9   1/2     OOMKilled   3 (59s ago)   82s
+   gateway ready=true restarts=0 waiting= last=
+   log-shipper ready=false restarts=3 waiting= last=OOMKilled
+-- events (unique, this deployment's pods)
+ BackOff Back-off restarting failed container log-shipper in pod api-gateway-67c88d79bb-qthp9_scenarios(d6659241-8d83-46bb-b2c3-27af84628fac)
+ BackOff Back-off restarting failed container log-shipper in pod api-gateway-67c88d79bb-t8sxb_scenarios(d7da8a40-d6b6-4eff-bea6-8ca35e5c7f2e)
+-- logs (previous container if it restarted, else current; last 3 lines per container)
+2026/12/07 18:36:45 [notice] 1#1: start worker process 43
+2026/12/07 18:36:45 [notice] 1#1: start worker process 44
+2026/12/07 18:36:45 [notice] 1#1: start worker process 45
+stress: info: [1] dispatching hogs: 0 cpu, 0 io, 1 vm, 0 hdd
+deployment.apps "api-gateway" deleted from scenarios namespace
+
+########## crashloop-01 (deployment orders-api) 18:38:09
+deployment.apps/orders-api created
+crashloop-01: 1 PodCrashLooping alert(s) for deployment orders-api
+{
+  "state": "suppressed",
+  "silenced_by": [
+    "9adce477-b489-4b94-810c-0d6619e3df45"
+  ],
+  "startsAt": "2026-12-07T18:42:14.425Z",
+  "fingerprint": "02f6cc3df00269cc",
+  "labels": {
+    "alertname": "PodCrashLooping",
+    "container": "api",
+    "endpoint": "http",
+    "instance": "10.42.0.67:8080",
+    "job": "kube-state-metrics",
+    "namespace": "scenarios",
+    "pod": "orders-api-856b4956b4-99jsl",
+    "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+    "reason": "CrashLoopBackOff",
+    "service": "kps-kube-state-metrics",
+    "uid": "38a4b8a6-5548-44de-8677-a68ebc4d50c3"
+  },
+  "annotations": {},
+  "seen_by_agent_and_baseline": {
+    "alertname": "PodCrashLooping",
+    "namespace": "scenarios",
+    "pod": "orders-api-856b4956b4-99jsl",
+    "container": "api"
+  }
+}
+-- alert after 276 s (exit 0)
+-- pod
+NAME                          READY   STATUS             RESTARTS       AGE
+orders-api-856b4956b4-99jsl   0/1     CrashLoopBackOff   5 (109s ago)   4m36s
+   api ready=false restarts=5 waiting=CrashLoopBackOff last=Error
+-- events (unique, this deployment's pods)
+ BackOff Back-off restarting failed container api in pod orders-api-856b4956b4-99jsl_scenarios(38a4b8a6-5548-44de-8677-a68ebc4d50c3)
+-- logs (previous container if it restarted, else current; last 3 lines per container)
+  File "<frozen os>", line 715, in __getitem__
+KeyError: 'DATABASE_URL'
+starting orders-api
+deployment.apps "orders-api" deleted from scenarios namespace
+
+########## crashloop-02 (deployment inventory-sync) 18:42:47
+deployment.apps/inventory-sync created
+crashloop-02: 1 PodCrashLooping alert(s) for deployment inventory-sync
+{
+  "state": "suppressed",
+  "silenced_by": [
+    "9adce477-b489-4b94-810c-0d6619e3df45"
+  ],
+  "startsAt": "2026-12-07T18:46:44.425Z",
+  "fingerprint": "a6159c4b05b00752",
+  "labels": {
+    "alertname": "PodCrashLooping",
+    "container": "sync",
+    "endpoint": "http",
+    "instance": "10.42.0.67:8080",
+    "job": "kube-state-metrics",
+    "namespace": "scenarios",
+    "pod": "inventory-sync-6ff4f6cbcd-lvq4g",
+    "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+    "reason": "CrashLoopBackOff",
+    "service": "kps-kube-state-metrics",
+    "uid": "72042395-0605-4853-aee1-68d49791a18b"
+  },
+  "annotations": {},
+  "seen_by_agent_and_baseline": {
+    "alertname": "PodCrashLooping",
+    "namespace": "scenarios",
+    "pod": "inventory-sync-6ff4f6cbcd-lvq4g",
+    "container": "sync"
+  }
+}
+-- alert after 266 s (exit 0)
+-- pod
+NAME                              READY   STATUS             RESTARTS      AGE
+inventory-sync-6ff4f6cbcd-lvq4g   0/1     CrashLoopBackOff   5 (87s ago)   4m26s
+   sync ready=false restarts=5 waiting=CrashLoopBackOff last=Error
+-- events (unique, this deployment's pods)
+ BackOff Back-off restarting failed container sync in pod inventory-sync-6ff4f6cbcd-lvq4g_scenarios(72042395-0605-4853-aee1-68d49791a18b)
+ BackOff Back-off restarting failed container sync in pod inventory-sync-6ff4f6cbcd-s82br_scenarios(531dff8c-3bad-4f7b-8c26-e4edd34dec56)
+-- logs (previous container if it restarted, else current; last 3 lines per container)
+  File "<string>", line 1, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: '/etc/inventory/config.yaml'
+inventory-sync starting
+deployment.apps "inventory-sync" deleted from scenarios namespace
+
+########## crashloop-03 (deployment billing-api) 18:47:15
+deployment.apps/billing-api created
+crashloop-03: 1 PodCrashLooping alert(s) for deployment billing-api
+{
+  "state": "suppressed",
+  "silenced_by": [
+    "9adce477-b489-4b94-810c-0d6619e3df45"
+  ],
+  "startsAt": "2026-12-07T18:51:14.425Z",
+  "fingerprint": "33f31c5c64c19fcd",
+  "labels": {
+    "alertname": "PodCrashLooping",
+    "container": "api",
+    "endpoint": "http",
+    "instance": "10.42.0.67:8080",
+    "job": "kube-state-metrics",
+    "namespace": "scenarios",
+    "pod": "billing-api-5bd7c555f5-mw4v5",
+    "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+    "reason": "CrashLoopBackOff",
+    "service": "kps-kube-state-metrics",
+    "uid": "6b00eeb5-0764-4939-a225-daf976f07547"
+  },
+  "annotations": {},
+  "seen_by_agent_and_baseline": {
+    "alertname": "PodCrashLooping",
+    "namespace": "scenarios",
+    "pod": "billing-api-5bd7c555f5-mw4v5",
+    "container": "api"
+  }
+}
+-- alert after 266 s (exit 0)
+-- pod
+NAME                           READY   STATUS             RESTARTS       AGE
+billing-api-5bd7c555f5-mw4v5   0/1     CrashLoopBackOff   5 (103s ago)   4m26s
+   api ready=false restarts=5 waiting=CrashLoopBackOff last=Error
+-- events (unique, this deployment's pods)
+ BackOff Back-off restarting failed container api in pod billing-api-5bd7c555f5-hbvl8_scenarios(4c649d33-58bd-4fee-be90-7ad5f61c6497)
+ BackOff Back-off restarting failed container api in pod billing-api-5bd7c555f5-mw4v5_scenarios(6b00eeb5-0764-4939-a225-daf976f07547)
+-- logs (previous container if it restarted, else current; last 3 lines per container)
+  File "<string>", line 1, in <module>
+ValueError: invalid literal for int() with base 10: 'eighty'
+billing-api starting
+deployment.apps "billing-api" deleted from scenarios namespace
+
+########## config-01 (deployment payments) 18:51:43
+configmap/payments-config created
+deployment.apps/payments created
+config-01: 1 ContainerConfigError alert(s) for deployment payments
+{
+  "state": "suppressed",
+  "silenced_by": [
+    "9adce477-b489-4b94-810c-0d6619e3df45"
+  ],
+  "startsAt": "2026-12-07T18:52:44.425Z",
+  "fingerprint": "0c9396e2963bcd4f",
+  "labels": {
+    "alertname": "ContainerConfigError",
+    "container": "payments",
+    "endpoint": "http",
+    "instance": "10.42.0.67:8080",
+    "job": "kube-state-metrics",
+    "namespace": "scenarios",
+    "pod": "payments-7cd9b55dff-m9j6w",
+    "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+    "reason": "CreateContainerConfigError",
+    "service": "kps-kube-state-metrics",
+    "uid": "359e9b36-f076-4558-b0ba-7b951ff38e15"
+  },
+  "annotations": {},
+  "seen_by_agent_and_baseline": {
+    "alertname": "ContainerConfigError",
+    "namespace": "scenarios",
+    "pod": "payments-7cd9b55dff-m9j6w",
+    "container": "payments"
+  }
+}
+-- alert after 93 s (exit 0)
+-- pod
+NAME                        READY   STATUS                       RESTARTS   AGE
+payments-7cd9b55dff-m9j6w   0/1     CreateContainerConfigError   0          93s
+   payments ready=false restarts=0 waiting=CreateContainerConfigError last=
+-- events (unique, this deployment's pods)
+ Failed Error: couldn't find key PAYMENT_GATEWAY_URL in ConfigMap scenarios/payments-config
+-- logs (previous container if it restarted, else current; last 3 lines per container)
+Error from server (BadRequest): container "payments" in pod "payments-7cd9b55dff-m9j6w" is waiting to start: CreateContainerConfigError
+configmap "payments-config" deleted from scenarios namespace
+deployment.apps "payments" deleted from scenarios namespace
+
+########## config-02 (deployment notifications) 18:53:18
+deployment.apps/notifications created
+config-02: 1 ContainerConfigError alert(s) for deployment notifications
+{
+  "state": "suppressed",
+  "silenced_by": [
+    "9adce477-b489-4b94-810c-0d6619e3df45"
+  ],
+  "startsAt": "2026-12-07T18:54:14.425Z",
+  "fingerprint": "202b4c4c07dc1e57",
+  "labels": {
+    "alertname": "ContainerConfigError",
+    "container": "notifier",
+    "endpoint": "http",
+    "instance": "10.42.0.67:8080",
+    "job": "kube-state-metrics",
+    "namespace": "scenarios",
+    "pod": "notifications-74d6bd45cc-cqd25",
+    "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+    "reason": "CreateContainerConfigError",
+    "service": "kps-kube-state-metrics",
+    "uid": "19880112-d08e-48f4-a44d-bf4416d85c95"
+  },
+  "annotations": {},
+  "seen_by_agent_and_baseline": {
+    "alertname": "ContainerConfigError",
+    "namespace": "scenarios",
+    "pod": "notifications-74d6bd45cc-cqd25",
+    "container": "notifier"
+  }
+}
+-- alert after 82 s (exit 0)
+-- pod
+NAME                             READY   STATUS                       RESTARTS   AGE
+notifications-74d6bd45cc-cqd25   0/1     CreateContainerConfigError   0          82s
+   notifier ready=false restarts=0 waiting=CreateContainerConfigError last=
+-- events (unique, this deployment's pods)
+ Failed Error: configmap "notifications-config" not found
+-- logs (previous container if it restarted, else current; last 3 lines per container)
+Error from server (BadRequest): container "notifier" in pod "notifications-74d6bd45cc-cqd25" is waiting to start: CreateContainerConfigError
+deployment.apps "notifications" deleted from scenarios namespace
+
+########## config-03 (deployment ledger) 18:54:43
+deployment.apps/ledger created
+config-03: 1 ContainerConfigError alert(s) for deployment ledger
+{
+  "state": "suppressed",
+  "silenced_by": [
+    "9adce477-b489-4b94-810c-0d6619e3df45"
+  ],
+  "startsAt": "2026-12-07T18:55:44.425Z",
+  "fingerprint": "1060c52feed8e22a",
+  "labels": {
+    "alertname": "ContainerConfigError",
+    "container": "ledger",
+    "endpoint": "http",
+    "instance": "10.42.0.67:8080",
+    "job": "kube-state-metrics",
+    "namespace": "scenarios",
+    "pod": "ledger-66f458c5cc-5h6bg",
+    "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+    "reason": "CreateContainerConfigError",
+    "service": "kps-kube-state-metrics",
+    "uid": "8f9ae0da-560d-437f-946c-db6229ece2c2"
+  },
+  "annotations": {},
+  "seen_by_agent_and_baseline": {
+    "alertname": "ContainerConfigError",
+    "namespace": "scenarios",
+    "pod": "ledger-66f458c5cc-5h6bg",
+    "container": "ledger"
+  }
+}
+-- alert after 92 s (exit 0)
+-- pod
+NAME                      READY   STATUS                       RESTARTS   AGE
+ledger-66f458c5cc-5h6bg   0/1     CreateContainerConfigError   0          92s
+   ledger ready=false restarts=0 waiting=CreateContainerConfigError last=
+-- events (unique, this deployment's pods)
+ Failed Error: secret "ledger-db" not found
+-- logs (previous container if it restarted, else current; last 3 lines per container)
+Error from server (BadRequest): container "ledger" in pod "ledger-66f458c5cc-5h6bg" is waiting to start: CreateContainerConfigError
+deployment.apps "ledger" deleted from scenarios namespace
+
+########## readiness-01 (deployment storefront) 18:56:17
+deployment.apps/storefront created
+readiness-01: 1 DeploymentReplicasUnavailable alert(s) for deployment storefront
+{
+  "state": "suppressed",
+  "silenced_by": [
+    "9adce477-b489-4b94-810c-0d6619e3df45"
+  ],
+  "startsAt": "2026-12-07T18:58:44.425Z",
+  "fingerprint": "d42a6fb23d615951",
+  "labels": {
+    "alertname": "DeploymentReplicasUnavailable",
+    "deployment": "storefront",
+    "namespace": "scenarios",
+    "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus"
+  },
+  "annotations": {},
+  "seen_by_agent_and_baseline": {
+    "alertname": "DeploymentReplicasUnavailable",
+    "namespace": "scenarios",
+    "deployment": "storefront"
+  }
+}
+-- alert after 175 s (exit 0)
+-- pod
+NAME                          READY   STATUS    RESTARTS   AGE
+storefront-678789dcb9-hlv4h   0/1     Running   0          2m55s
+storefront-678789dcb9-jn6x4   0/1     Running   0          2m55s
+   web ready=false restarts=0 waiting= last=
+   web ready=false restarts=0 waiting= last=
+-- events (unique, this deployment's pods)
+ Unhealthy Readiness probe failed: Get "http://10.42.0.100:80/healthz": dial tcp 10.42.0.100:80: connect: connection refused
+ Unhealthy Readiness probe failed: Get "http://10.42.0.101:80/healthz": dial tcp 10.42.0.101:80: connect: connection refused
+ Unhealthy Readiness probe failed: HTTP probe failed with statuscode: 404
+-- logs (previous container if it restarted, else current; last 3 lines per container)
+Found 2 pods, using pod/storefront-678789dcb9-hlv4h
+2026/12/07 18:59:07 [error] 33#33: *36 open() "/usr/share/nginx/html/healthz" failed (2: No such file or directory), client: 10.42.0.1, server: localhost, request: "GET /healthz HTTP/1.1", host: "10.42.0.101:80"
+10.42.0.1 - - [07/Dec/2026:18:59:12 +0000] "GET /healthz HTTP/1.1" 404 153 "-" "kube-probe/1.37" "-"
+2026/12/07 18:59:12 [error] 33#33: *37 open() "/usr/share/nginx/html/healthz" failed (2: No such file or directory), client: 10.42.0.1, server: localhost, request: "GET /healthz HTTP/1.1", host: "10.42.0.101:80"
+deployment.apps "storefront" deleted from scenarios namespace
+
+########## readiness-02 (deployment catalog) 18:59:14
+deployment.apps/catalog created
+readiness-02: 1 DeploymentReplicasUnavailable alert(s) for deployment catalog
+{
+  "state": "suppressed",
+  "silenced_by": [
+    "9adce477-b489-4b94-810c-0d6619e3df45"
+  ],
+  "startsAt": "2026-12-07T19:01:44.425Z",
+  "fingerprint": "af4ac1eb255cda4e",
+  "labels": {
+    "alertname": "DeploymentReplicasUnavailable",
+    "deployment": "catalog",
+    "namespace": "scenarios",
+    "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus"
+  },
+  "annotations": {},
+  "seen_by_agent_and_baseline": {
+    "alertname": "DeploymentReplicasUnavailable",
+    "namespace": "scenarios",
+    "deployment": "catalog"
+  }
+}
+-- alert after 174 s (exit 0)
+-- pod
+NAME                       READY   STATUS    RESTARTS   AGE
+catalog-65f7d5d7f8-jrjkd   0/1     Running   0          2m55s
+catalog-65f7d5d7f8-ntwmq   0/1     Running   0          2m55s
+   web ready=false restarts=0 waiting= last=
+   web ready=false restarts=0 waiting= last=
+-- events (unique, this deployment's pods)
+ Unhealthy Readiness probe failed: Get "http://10.42.0.102:8080/": dial tcp 10.42.0.102:8080: connect: connection refused
+ Unhealthy Readiness probe failed: Get "http://10.42.0.103:8080/": dial tcp 10.42.0.103:8080: connect: connection refused
+-- logs (previous container if it restarted, else current; last 3 lines per container)
+Found 2 pods, using pod/catalog-65f7d5d7f8-jrjkd
+2026/12/07 18:59:15 [notice] 1#1: start worker process 43
+2026/12/07 18:59:15 [notice] 1#1: start worker process 44
+2026/12/07 18:59:15 [notice] 1#1: start worker process 45
+deployment.apps "catalog" deleted from scenarios namespace
+
+########## readiness-03 (deployment search-api) 19:02:11
+deployment.apps/search-api created
+readiness-03: 1 DeploymentReplicasUnavailable alert(s) for deployment search-api
+{
+  "state": "suppressed",
+  "silenced_by": [
+    "9adce477-b489-4b94-810c-0d6619e3df45"
+  ],
+  "startsAt": "2026-12-07T19:04:44.425Z",
+  "fingerprint": "654a628b19b8b760",
+  "labels": {
+    "alertname": "DeploymentReplicasUnavailable",
+    "deployment": "search-api",
+    "namespace": "scenarios",
+    "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus"
+  },
+  "annotations": {},
+  "seen_by_agent_and_baseline": {
+    "alertname": "DeploymentReplicasUnavailable",
+    "namespace": "scenarios",
+    "deployment": "search-api"
+  }
+}
+-- alert after 184 s (exit 0)
+-- pod
+NAME                          READY   STATUS    RESTARTS   AGE
+search-api-586c5f6dd7-bllqq   0/1     Running   0          3m4s
+search-api-586c5f6dd7-clzp5   0/1     Running   0          3m4s
+   api ready=false restarts=0 waiting= last=
+   api ready=false restarts=0 waiting= last=
+-- events (unique, this deployment's pods)
+ Unhealthy Readiness probe failed: Get "http://10.42.0.104:8080/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+ Unhealthy Readiness probe failed: Get "http://10.42.0.104:8080/": dial tcp 10.42.0.104:8080: connect: connection refused
+ Unhealthy Readiness probe failed: Get "http://10.42.0.105:8080/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+ Unhealthy Readiness probe failed: Get "http://10.42.0.105:8080/": dial tcp 10.42.0.105:8080: connect: connection refused
+-- logs (previous container if it restarted, else current; last 3 lines per container)
+Found 2 pods, using pod/search-api-586c5f6dd7-bllqq
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+deployment.apps "search-api" deleted from scenarios namespace
+
+RESULT: every scenario fired its expected alert
