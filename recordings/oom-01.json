@@ -1,0 +1,52 @@
+{
+  "receiver": "triage-agent",
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "PodOOMKilled",
+        "container": "worker",
+        "endpoint": "http",
+        "instance": "10.42.0.7:8080",
+        "job": "kube-state-metrics",
+        "namespace": "scenarios",
+        "pod": "report-worker-7b4c79f899-6qm8v",
+        "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+        "reason": "OOMKilled",
+        "service": "kps-kube-state-metrics",
+        "uid": "fc8ad9be-5509-42cc-aa6e-e766e9cb6075"
+      },
+      "annotations": {},
+      "startsAt": "2026-11-27T12:17:14.425Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://kps-kube-prometheus-stack-prometheus.monitoring:9090/graph?g0.expr=kube_pod_container_status_last_terminated_reason%7Bnamespace%3D%22scenarios%22%2Creason%3D%22OOMKilled%22%7D+%3D%3D+1&g0.tab=1",
+      "fingerprint": "e7329243c21b0836"
+    }
+  ],
+  "notification_reason": "first notification",
+  "groupLabels": {
+    "alertname": "PodOOMKilled",
+    "namespace": "scenarios",
+    "pod": "report-worker-7b4c79f899-6qm8v"
+  },
+  "commonLabels": {
+    "alertname": "PodOOMKilled",
+    "container": "worker",
+    "endpoint": "http",
+    "instance": "10.42.0.7:8080",
+    "job": "kube-state-metrics",
+    "namespace": "scenarios",
+    "pod": "report-worker-7b4c79f899-6qm8v",
+    "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+    "reason": "OOMKilled",
+    "service": "kps-kube-state-metrics",
+    "uid": "fc8ad9be-5509-42cc-aa6e-e766e9cb6075"
+  },
+  "commonAnnotations": {},
+  "routeLabels": {},
+  "externalURL": "http://kps-kube-prometheus-stack-alertmanager.monitoring:9093",
+  "version": "4",
+  "groupKey": "{}:{alertname=\"PodOOMKilled\", namespace=\"scenarios\", pod=\"report-worker-7b4c79f899-6qm8v\"}",
+  "truncatedAlerts": 0
+}

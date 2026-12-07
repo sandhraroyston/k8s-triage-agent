@@ -1,0 +1,16 @@
+oom-01:
+  alert: PodOOMKilled
+  root_cause: Container needs more memory than its 64Mi limit and is OOMKilled
+  key_evidence: [OOMKilled, 64Mi]
+crashloop-01:
+  alert: PodCrashLooping
+  root_cause: App crashes on start because env var DATABASE_URL is missing
+  key_evidence: [KeyError, DATABASE_URL]
+config-01:
+  alert: ContainerConfigError
+  root_cause: Deployment references ConfigMap key PAYMENT_GATEWAY_URL, which does not exist
+  key_evidence: [CreateContainerConfigError, PAYMENT_GATEWAY_URL]
+readiness-01:
+  alert: DeploymentReplicasUnavailable
+  root_cause: Readiness probe checks /healthz, which nginx does not serve (404), so pods never become Ready
+  key_evidence: [readiness probe failed, "404"]

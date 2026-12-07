@@ -1,0 +1,19 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata: { name: triage-lab, namespace: monitoring, labels: { release: kps } }
+spec:
+  groups:
+  - name: triage-lab
+    rules:
+    - alert: PodCrashLooping
+      expr: kube_pod_container_status_waiting_reason{namespace="scenarios",reason="CrashLoopBackOff"} == 1
+      for: 1m
+    - alert: PodOOMKilled
+      expr: kube_pod_container_status_last_terminated_reason{namespace="scenarios",reason="OOMKilled"} == 1
+      for: 30s
+    - alert: ContainerConfigError
+      expr: kube_pod_container_status_waiting_reason{namespace="scenarios",reason="CreateContainerConfigError"} == 1
+      for: 30s
+    - alert: DeploymentReplicasUnavailable
+      expr: kube_deployment_status_replicas_available{namespace="scenarios"} < kube_deployment_spec_replicas{namespace="scenarios"}
+      for: 2m

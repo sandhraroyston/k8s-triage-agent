@@ -1,0 +1,50 @@
+{
+  "receiver": "triage-agent",
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "DeploymentReplicasUnavailable",
+        "container": "kube-state-metrics",
+        "deployment": "payments",
+        "endpoint": "http",
+        "instance": "10.42.0.7:8080",
+        "job": "kube-state-metrics",
+        "namespace": "scenarios",
+        "pod": "kps-kube-state-metrics-dc46747f8-p79r9",
+        "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+        "service": "kps-kube-state-metrics"
+      },
+      "annotations": {},
+      "startsAt": "2026-12-01T08:34:44.425Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://kps-kube-prometheus-stack-prometheus.monitoring:9090/graph?g0.expr=kube_deployment_status_replicas_available%7Bnamespace%3D%22scenarios%22%7D+%3C+kube_deployment_spec_replicas%7Bnamespace%3D%22scenarios%22%7D&g0.tab=1",
+      "fingerprint": "20d7fd4bd210cdf2"
+    }
+  ],
+  "notification_reason": "first notification",
+  "groupLabels": {
+    "alertname": "DeploymentReplicasUnavailable",
+    "namespace": "scenarios",
+    "pod": "kps-kube-state-metrics-dc46747f8-p79r9"
+  },
+  "commonLabels": {
+    "alertname": "DeploymentReplicasUnavailable",
+    "container": "kube-state-metrics",
+    "deployment": "payments",
+    "endpoint": "http",
+    "instance": "10.42.0.7:8080",
+    "job": "kube-state-metrics",
+    "namespace": "scenarios",
+    "pod": "kps-kube-state-metrics-dc46747f8-p79r9",
+    "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+    "service": "kps-kube-state-metrics"
+  },
+  "commonAnnotations": {},
+  "routeLabels": {},
+  "externalURL": "http://kps-kube-prometheus-stack-alertmanager.monitoring:9093",
+  "version": "4",
+  "groupKey": "{}:{alertname=\"DeploymentReplicasUnavailable\", namespace=\"scenarios\", pod=\"kps-kube-state-metrics-dc46747f8-p79r9\"}",
+  "truncatedAlerts": 0
+}

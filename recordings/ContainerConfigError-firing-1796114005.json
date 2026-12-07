@@ -1,0 +1,52 @@
+{
+  "receiver": "triage-agent",
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "ContainerConfigError",
+        "container": "payments",
+        "endpoint": "http",
+        "instance": "10.42.0.7:8080",
+        "job": "kube-state-metrics",
+        "namespace": "scenarios",
+        "pod": "payments-7cd9b55dff-bkt4b",
+        "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+        "reason": "CreateContainerConfigError",
+        "service": "kps-kube-state-metrics",
+        "uid": "1fed0e03-00b6-442b-91da-15aa9027ea9d"
+      },
+      "annotations": {},
+      "startsAt": "2026-12-01T08:33:14.425Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://kps-kube-prometheus-stack-prometheus.monitoring:9090/graph?g0.expr=kube_pod_container_status_waiting_reason%7Bnamespace%3D%22scenarios%22%2Creason%3D%22CreateContainerConfigError%22%7D+%3D%3D+1&g0.tab=1",
+      "fingerprint": "954565babe50945d"
+    }
+  ],
+  "notification_reason": "first notification",
+  "groupLabels": {
+    "alertname": "ContainerConfigError",
+    "namespace": "scenarios",
+    "pod": "payments-7cd9b55dff-bkt4b"
+  },
+  "commonLabels": {
+    "alertname": "ContainerConfigError",
+    "container": "payments",
+    "endpoint": "http",
+    "instance": "10.42.0.7:8080",
+    "job": "kube-state-metrics",
+    "namespace": "scenarios",
+    "pod": "payments-7cd9b55dff-bkt4b",
+    "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+    "reason": "CreateContainerConfigError",
+    "service": "kps-kube-state-metrics",
+    "uid": "1fed0e03-00b6-442b-91da-15aa9027ea9d"
+  },
+  "commonAnnotations": {},
+  "routeLabels": {},
+  "externalURL": "http://kps-kube-prometheus-stack-alertmanager.monitoring:9093",
+  "version": "4",
+  "groupKey": "{}:{alertname=\"ContainerConfigError\", namespace=\"scenarios\", pod=\"payments-7cd9b55dff-bkt4b\"}",
+  "truncatedAlerts": 0
+}

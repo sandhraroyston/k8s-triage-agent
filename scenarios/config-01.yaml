@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: payments-config, namespace: scenarios }
+data:
+  LOG_LEVEL: info
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: payments, namespace: scenarios }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: payments } }
+  template:
+    metadata: { labels: { app: payments } }
+    spec:
+      containers:
+      - name: payments
+        image: nginx:1.27-alpine
+        env:
+        - name: GATEWAY_URL
+          valueFrom:
+            configMapKeyRef: { name: payments-config, key: PAYMENT_GATEWAY_URL }

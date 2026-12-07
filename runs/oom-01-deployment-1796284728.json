@@ -1,0 +1,62 @@
+{
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "DeploymentReplicasUnavailable",
+      "container": "kube-state-metrics",
+      "deployment": "report-worker",
+      "endpoint": "http",
+      "instance": "10.42.0.7:8080",
+      "job": "kube-state-metrics",
+      "namespace": "scenarios",
+      "pod": "kps-kube-state-metrics-dc46747f8-p79r9",
+      "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+      "service": "kps-kube-state-metrics"
+    },
+    "annotations": {},
+    "startsAt": "2026-11-27T12:19:44.425Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "http://kps-kube-prometheus-stack-prometheus.monitoring:9090/graph?g0.expr=kube_deployment_status_replicas_available%7Bnamespace%3D%22scenarios%22%7D+%3C+kube_deployment_spec_replicas%7Bnamespace%3D%22scenarios%22%7D&g0.tab=1",
+    "fingerprint": "7e9106b7929ecdd2"
+  },
+  "plan": "- Affected workload: Namespace \"scenarios\", Deployment \"report-worker\".\n- Check the current pod status in the \"scenarios\" namespace using list_pods to identify unavailable replicas.\n- Describe pods of the \"report-worker\" deployment to find detailed status and conditions.\n- Retrieve pod events for \"report-worker\" pods to detect recent failures or scheduling issues.\n- Review logs of \"report-worker\" pods to identify application-level errors.\n- Query Prometheus for related metrics on deployment availability and pod restarts.",
+  "tool_calls_used": 2,
+  "diagnosis": {
+    "root_cause": "The container 'worker' exceeds its memory limit of 64Mi and is OOMKilled, causing repeated crashes.",
+    "category": "oom",
+    "namespace": "scenarios",
+    "deployment": "report-worker",
+    "evidence": [
+      "\"state\": {\"waiting\": \"CrashLoopBackOff\"}",
+      "\"terminated\": \"OOMKilled\"",
+      "\"exit_code\": 137",
+      "\"restart_count\": 7",
+      "\"limits\": {\"memory\": \"64Mi\"}"
+    ],
+    "confidence": 0.95
+  },
+  "grounding": 1.0,
+  "action": {
+    "kind": "increase_memory_limit",
+    "namespace": "scenarios",
+    "deployment": "report-worker",
+    "summary": "Increase the memory limit of the 'worker' container in the 'report-worker' deployment from 64Mi to a higher value to prevent OOMKills and repeated crashes.",
+    "commands": [
+      "kubectl set resources deployment report-worker -n scenarios --limits=memory=<new-memory-limit>"
+    ],
+    "risk": "medium"
+  },
+  "decision": {
+    "approved": true,
+    "by": "run_agent.py",
+    "comment": ""
+  },
+  "outcome": "approved",
+  "thread_id": "7e9106b7929ecdd2-2026-11-27T12:19:44.425Z-dev1796284714",
+  "recording": "oom-01-deployment",
+  "time_to_diagnosis_s": 10.894484623000608,
+  "model_calls": 6,
+  "input_tokens": 5835,
+  "output_tokens": 491,
+  "cost_usd": 0.00312
+}

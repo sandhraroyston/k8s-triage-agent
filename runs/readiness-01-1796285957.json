@@ -1,0 +1,77 @@
+{
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "DeploymentReplicasUnavailable",
+      "container": "kube-state-metrics",
+      "deployment": "storefront",
+      "endpoint": "http",
+      "instance": "10.42.0.7:8080",
+      "job": "kube-state-metrics",
+      "namespace": "scenarios",
+      "pod": "kps-kube-state-metrics-dc46747f8-p79r9",
+      "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+      "service": "kps-kube-state-metrics"
+    },
+    "annotations": {},
+    "startsAt": "2026-11-27T12:29:14.425Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "http://kps-kube-prometheus-stack-prometheus.monitoring:9090/graph?g0.expr=kube_deployment_status_replicas_available%7Bnamespace%3D%22scenarios%22%7D+%3C+kube_deployment_spec_replicas%7Bnamespace%3D%22scenarios%22%7D&g0.tab=1",
+    "fingerprint": "1e5552f0be9fac93"
+  },
+  "plan": "- Affected workload: namespace \"scenarios\", deployment \"storefront\".\n- Check current pod status with list_pods to see replica availability.\n- Use describe_pod on pods of the storefront deployment to find conditions or errors.\n- Review get_pod_events for recent events related to the storefront pods.\n- Query promql_query for metrics on deployment replicas and pod readiness.\n- Search_runbooks for \"DeploymentReplicasUnavailable\" to find known troubleshooting steps.",
+  "tool_calls_used": 4,
+  "diagnosis": {
+    "root_cause": "The readiness probe configured as an HTTP GET to path /healthz on port 80 fails because the nginx container does not serve the /healthz endpoint, causing readiness probe failures.",
+    "category": "probe",
+    "namespace": "scenarios",
+    "deployment": "storefront",
+    "evidence": [
+      {
+        "source": "describe_pod",
+        "quote": "\"readiness_probe\": {\"http_get\": \"path /healthz port 80\"}"
+      },
+      {
+        "source": "get_pod_events",
+        "quote": "Readiness probe failed: HTTP probe failed with statuscode: 404"
+      },
+      {
+        "source": "get_pod_events",
+        "quote": "Readiness probe failed: Get \"http://10.42.0.77:80/healthz\": dial tcp 10.42.0.77:80: connect: connection refused"
+      },
+      {
+        "source": "list_pods",
+        "quote": "storefront-678789dcb9-4lgf4 ready=0/1 status=Running"
+      },
+      {
+        "source": "list_pods",
+        "quote": "storefront-678789dcb9-rfdjn ready=0/1 status=Running"
+      }
+    ],
+    "confidence": 0.9
+  },
+  "grounding": 0.8,
+  "action": {
+    "kind": "fix_probe",
+    "namespace": "scenarios",
+    "deployment": "storefront",
+    "summary": "The readiness probe is failing because the nginx container does not serve the /healthz endpoint. Change the readiness probe path to / which is served by nginx by default. Confirm this path is correct for readiness checks.",
+    "commands": [
+      "kubectl patch deployment storefront -n scenarios --type='json' -p='[{\"op\": \"replace\", \"path\": \"/spec/template/spec/containers/0/readinessProbe/httpGet/path\", \"value\": \"/\"}]'"
+    ],
+    "risk": "low"
+  },
+  "decision": {
+    "approved": true,
+    "by": "run_agent.py",
+    "comment": ""
+  },
+  "outcome": "approved",
+  "thread_id": "1e5552f0be9fac93-2026-11-27T12:29:14.425Z-dev1796285938",
+  "recording": "readiness-01",
+  "time_to_diagnosis_s": 17.43035239600067,
+  "model_calls": 7,
+  "input_tokens": 9201,
+  "output_tokens": 903,
+  "cost_usd": 0.00513
+}

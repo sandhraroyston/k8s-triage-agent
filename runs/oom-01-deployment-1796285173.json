@@ -1,0 +1,77 @@
+{
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "DeploymentReplicasUnavailable",
+      "container": "kube-state-metrics",
+      "deployment": "report-worker",
+      "endpoint": "http",
+      "instance": "10.42.0.7:8080",
+      "job": "kube-state-metrics",
+      "namespace": "scenarios",
+      "pod": "kps-kube-state-metrics-dc46747f8-p79r9",
+      "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+      "service": "kps-kube-state-metrics"
+    },
+    "annotations": {},
+    "startsAt": "2026-11-27T12:19:44.425Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "http://kps-kube-prometheus-stack-prometheus.monitoring:9090/graph?g0.expr=kube_deployment_status_replicas_available%7Bnamespace%3D%22scenarios%22%7D+%3C+kube_deployment_spec_replicas%7Bnamespace%3D%22scenarios%22%7D&g0.tab=1",
+    "fingerprint": "7e9106b7929ecdd2"
+  },
+  "plan": "- Affected workload: Deployment \"report-worker\" in namespace \"scenarios\".\n- Check the current pod status for \"report-worker\" using list_pods.\n- Describe the pods of \"report-worker\" to identify conditions causing unavailability.\n- Review pod events for \"report-worker\" to find recent errors or warnings.\n- Examine logs of \"report-worker\" pods for application-level issues.\n- Query Prometheus for related metrics on deployment replicas and pod health.",
+  "tool_calls_used": 2,
+  "diagnosis": {
+    "root_cause": "The worker container needs 150M memory as specified by the stress command but the memory limit is only 64Mi, causing it to be OOMKilled.",
+    "category": "oom",
+    "namespace": "scenarios",
+    "deployment": "report-worker",
+    "evidence": [
+      {
+        "source": "describe_pod",
+        "quote": "\"state\": {\"waiting\": \"CrashLoopBackOff\", \"message\": \"back-off 5m0s restarting failed container=worker pod=report-worker-7b4c79f899-59gpc_scenarios(139c68a2-7166-4661-88f2-bca330a94735)\"}"
+      },
+      {
+        "source": "describe_pod",
+        "quote": "\"last_state\": {\"terminated\": \"OOMKilled\", \"exit_code\": 137, \"finished_at\": \"2026-12-03 08:02:23+00:00\"}"
+      },
+      {
+        "source": "describe_pod",
+        "quote": "\"restart_count\": 8"
+      },
+      {
+        "source": "describe_pod",
+        "quote": "\"limits\": {\"memory\": \"64Mi\"}"
+      },
+      {
+        "source": "describe_pod",
+        "quote": "\"args\": [\"--vm\", \"1\", \"--vm-bytes\", \"150M\", \"--vm-hang\", \"1\"]"
+      }
+    ],
+    "confidence": 0.95
+  },
+  "grounding": 1.0,
+  "action": {
+    "kind": "increase_memory_limit",
+    "namespace": "scenarios",
+    "deployment": "report-worker",
+    "summary": "Increase the memory limit from 64Mi to 256Mi to accommodate the 150M memory requirement of the worker container and prevent OOM kills.",
+    "commands": [
+      "kubectl set resources deployment report-worker -n scenarios --limits=memory=256Mi"
+    ],
+    "risk": "low"
+  },
+  "decision": {
+    "approved": true,
+    "by": "run_agent.py",
+    "comment": ""
+  },
+  "outcome": "approved",
+  "thread_id": "7e9106b7929ecdd2-2026-11-27T12:19:44.425Z-dev1796285150",
+  "recording": "oom-01-deployment",
+  "time_to_diagnosis_s": 20.87507308700151,
+  "model_calls": 6,
+  "input_tokens": 6286,
+  "output_tokens": 805,
+  "cost_usd": 0.0038
+}

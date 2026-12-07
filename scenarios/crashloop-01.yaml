@@ -1,0 +1,13 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: orders-api, namespace: scenarios }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: orders-api } }
+  template:
+    metadata: { labels: { app: orders-api } }
+    spec:
+      containers:
+      - name: api
+        image: python:3.12-alpine
+        command: ["python", "-c", "import os; print('starting orders-api'); url = os.environ['DATABASE_URL']"]

@@ -1,0 +1,76 @@
+# Postgres for the triage agent: runbook search now (Phase 2),
+# LangGraph checkpoints and the approvals table later (Phase 4).
+apiVersion: v1
+kind: Secret
+metadata:
+  name: postgres
+  namespace: triage
+type: Opaque
+stringData:
+  POSTGRES_USER: triage
+  POSTGRES_PASSWORD: change-me-locally   # local lab only; never commit a real password
+  POSTGRES_DB: triage
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-data
+  namespace: triage
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path           # ships with k3s
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: triage
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate                       # never two Postgres pods on the same volume
+  selector:
+    matchLabels: { app: postgres }
+  template:
+    metadata:
+      labels: { app: postgres }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          args: ["-c", "shared_buffers=64MB", "-c", "max_connections=30"]
+          envFrom:
+            - secretRef: { name: postgres }
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          ports:
+            - containerPort: 5432
+          resources:
+            requests: { memory: 128Mi }
+            limits: { memory: 256Mi }
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "triage", "-d", "triage"]
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: postgres-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: triage
+spec:
+  selector: { app: postgres }
+  ports:
+    - port: 5432
+      targetPort: 5432

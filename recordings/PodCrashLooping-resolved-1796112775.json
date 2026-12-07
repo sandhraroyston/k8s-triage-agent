@@ -1,0 +1,52 @@
+{
+  "receiver": "triage-agent",
+  "status": "resolved",
+  "alerts": [
+    {
+      "status": "resolved",
+      "labels": {
+        "alertname": "PodCrashLooping",
+        "container": "api",
+        "endpoint": "http",
+        "instance": "10.42.0.7:8080",
+        "job": "kube-state-metrics",
+        "namespace": "scenarios",
+        "pod": "orders-api-856b4956b4-f4hfn",
+        "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+        "reason": "CrashLoopBackOff",
+        "service": "kps-kube-state-metrics",
+        "uid": "68313899-52ba-44a3-a2a6-b2cbaf6f5a33"
+      },
+      "annotations": {},
+      "startsAt": "2026-12-01T08:09:44.425Z",
+      "endsAt": "2026-12-01T08:12:44.425Z",
+      "generatorURL": "http://kps-kube-prometheus-stack-prometheus.monitoring:9090/graph?g0.expr=kube_pod_container_status_waiting_reason%7Bnamespace%3D%22scenarios%22%2Creason%3D%22CrashLoopBackOff%22%7D+%3D%3D+1&g0.tab=1",
+      "fingerprint": "9ec8c7d17b367d96"
+    }
+  ],
+  "notification_reason": "all alerts resolved",
+  "groupLabels": {
+    "alertname": "PodCrashLooping",
+    "namespace": "scenarios",
+    "pod": "orders-api-856b4956b4-f4hfn"
+  },
+  "commonLabels": {
+    "alertname": "PodCrashLooping",
+    "container": "api",
+    "endpoint": "http",
+    "instance": "10.42.0.7:8080",
+    "job": "kube-state-metrics",
+    "namespace": "scenarios",
+    "pod": "orders-api-856b4956b4-f4hfn",
+    "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+    "reason": "CrashLoopBackOff",
+    "service": "kps-kube-state-metrics",
+    "uid": "68313899-52ba-44a3-a2a6-b2cbaf6f5a33"
+  },
+  "commonAnnotations": {},
+  "routeLabels": {},
+  "externalURL": "http://kps-kube-prometheus-stack-alertmanager.monitoring:9093",
+  "version": "4",
+  "groupKey": "{}:{alertname=\"PodCrashLooping\", namespace=\"scenarios\", pod=\"orders-api-856b4956b4-f4hfn\"}",
+  "truncatedAlerts": 0
+}

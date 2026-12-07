@@ -1,0 +1,58 @@
+{
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "PodCrashLooping",
+      "container": "api",
+      "endpoint": "http",
+      "instance": "10.42.0.7:8080",
+      "job": "kube-state-metrics",
+      "namespace": "scenarios",
+      "pod": "orders-api-856b4956b4-5czrr",
+      "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+      "reason": "CrashLoopBackOff",
+      "service": "kps-kube-state-metrics",
+      "uid": "e42b6a96-047e-40db-a926-f219447f2bd0"
+    },
+    "annotations": {},
+    "startsAt": "2026-11-27T12:48:44.425Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "http://kps-kube-prometheus-stack-prometheus.monitoring:9090/graph?g0.expr=kube_pod_container_status_waiting_reason%7Bnamespace%3D%22scenarios%22%2Creason%3D%22CrashLoopBackOff%22%7D+%3D%3D+1&g0.tab=1",
+    "fingerprint": "14f5d8d6db7ff98f"
+  },
+  "plan": "- Affected workload: namespace \"scenarios\", deployment \"orders-api\"\n- Check pod logs: kubectl logs orders-api-856b4956b4-5czrr -n scenarios -c api\n- Describe pod events: kubectl describe pod orders-api-856b4956b4-5czrr -n scenarios\n- Review recent deployment changes: kubectl rollout history deployment/orders-api -n scenarios\n- Inspect node status and resource usage where the pod is scheduled: kubectl describe node <node-name>",
+  "tool_calls_used": 6,
+  "diagnosis": {
+    "root_cause": "The container's Python script tries to access the environment variable 'DATABASE_URL', which is not set, causing a KeyError and exit code 1.",
+    "category": "crashloop",
+    "namespace": "scenarios",
+    "deployment": "orders-api",
+    "evidence": [
+      "KeyError: 'DATABASE_URL'",
+      "exit_code: 1",
+      "command: python -c \"import os; print('starting orders-api'); url = os.environ['DATABASE_URL']\"",
+      "status=CrashLoopBackOff restarts=6"
+    ],
+    "confidence": 0.95
+  },
+  "grounding": 0.5,
+  "action": {
+    "kind": "fix_env_var",
+    "namespace": "scenarios",
+    "deployment": "orders-api",
+    "summary": "Add the missing environment variable 'DATABASE_URL' to the orders-api deployment to prevent the KeyError and crashloop. This will allow the Python script to access the required variable and start successfully.",
+    "commands": [
+      "kubectl set env deployment/orders-api DATABASE_URL=<value> -n scenarios",
+      "kubectl rollout restart deployment/orders-api -n scenarios"
+    ],
+    "risk": "low"
+  },
+  "decision": {
+    "approved": true,
+    "by": "run_agent.py",
+    "comment": ""
+  },
+  "outcome": "approved",
+  "thread_id": "14f5d8d6db7ff98f-2026-11-27T12:48:44.425Z-dev1796281205",
+  "time_to_diagnosis_s": 18.27834351400088
+}

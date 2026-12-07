@@ -1,0 +1,14 @@
+run,category,confidence,grounding,outcome,tool_calls,diag_s,model_calls,tokens,cost_usd,root_cause
+config-01-1796285455,config,0.95,1.0,escalated,3,18.9,6,6777,0.0035,The container environment variable GATEWAY_URL references the key PAYMENT_GATEWAY_URL in t
+config-01-1796286152,config,0.95,1.0,escalated,3,15.3,6,7066,0.0036,The container 'payments' cannot start because the key PAYMENT_GATEWAY_URL is missing in th
+config-01-1796286287,config,0.95,1.0,escalated,3,12.0,6,7080,0.0036,The container 'payments' cannot start because the key PAYMENT_GATEWAY_URL is missing from 
+crashloop-01-1796281226,crashloop,0.95,0.5,approved,6,18.3,-,-,-,"The container's Python script tries to access the environment variable 'DATABASE_URL', whi"
+crashloop-01-1796281845,crashloop,0.95,1.0,approved,3,14.1,-,-,-,The container's Python script tries to access the environment variable 'DATABASE_URL' whic
+oom-01-1796284692,oom,0.95,0.67,approved,5,29.6,9,13727,0.0065,The worker container is being OOMKilled because it tries to allocate 150M of memory with t
+oom-01-1796285127,oom,0.95,1.0,approved,4,17.5,8,11499,0.0055,"The worker container runs the stress command with --vm-bytes 150M, which exceeds its memor"
+oom-01-crashloop-1796284712,oom,0.95,0.4,escalated,3,13.8,7,8911,0.0043,"The worker container tries to allocate 150M memory but has a memory limit of 64Mi, causing"
+oom-01-crashloop-1796285147,oom,0.95,1.0,approved,2,15.8,6,6755,0.0035,The container runs the stress command with --vm-bytes 150M which exceeds its memory limit 
+oom-01-deployment-1796284728,oom,0.95,1.0,approved,2,10.9,6,6326,0.0031,"The container 'worker' exceeds its memory limit of 64Mi and is OOMKilled, causing repeated"
+oom-01-deployment-1796285173,oom,0.95,1.0,approved,2,20.9,6,7091,0.0038,The worker container needs 150M memory as specified by the stress command but the memory l
+readiness-01-1796285817,probe,0.9,0.75,approved,5,20.0,7,10085,0.0051,"The readiness probe is configured to HTTP GET /healthz on port 80, but the nginx container"
+readiness-01-1796285957,probe,0.9,0.8,approved,4,17.4,7,10104,0.0051,The readiness probe configured as an HTTP GET to path /healthz on port 80 fails because th

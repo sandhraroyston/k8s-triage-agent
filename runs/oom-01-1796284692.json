@@ -1,0 +1,64 @@
+{
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "PodOOMKilled",
+      "container": "worker",
+      "endpoint": "http",
+      "instance": "10.42.0.7:8080",
+      "job": "kube-state-metrics",
+      "namespace": "scenarios",
+      "pod": "report-worker-7b4c79f899-6qm8v",
+      "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+      "reason": "OOMKilled",
+      "service": "kps-kube-state-metrics",
+      "uid": "fc8ad9be-5509-42cc-aa6e-e766e9cb6075"
+    },
+    "annotations": {},
+    "startsAt": "2026-11-27T12:17:14.425Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "http://kps-kube-prometheus-stack-prometheus.monitoring:9090/graph?g0.expr=kube_pod_container_status_last_terminated_reason%7Bnamespace%3D%22scenarios%22%2Creason%3D%22OOMKilled%22%7D+%3D%3D+1&g0.tab=1",
+    "fingerprint": "e7329243c21b0836"
+  },
+  "plan": "- Affected workload: scenarios namespace, deployment report-worker\n- Check pod status and restarts with list_pods to confirm OOMKilled state\n- Use describe_pod on report-worker-7b4c79f899-6qm8v to review container resource limits and events\n- Retrieve get_pod_events for recent events related to the pod for OOM kill reasons\n- Examine get_pod_logs for the worker container to identify memory usage patterns or errors before OOM\n- Query promql_query for memory usage metrics of the pod and container over time to correlate with alert timing",
+  "tool_calls_used": 5,
+  "diagnosis": {
+    "root_cause": "The worker container is being OOMKilled because it tries to allocate 150M of memory with the stress command, exceeding its 64Mi memory limit.",
+    "category": "oom",
+    "namespace": "scenarios",
+    "deployment": "report-worker",
+    "evidence": [
+      "\"terminated\": \"OOMKilled\", \"exit_code\": 137",
+      "\"limits\": {\"memory\": \"64Mi\"}",
+      "\"args\": [\"--vm\", \"1\", \"--vm-bytes\", \"150M\", \"--vm-hang\", \"1\"]",
+      "Restart count: 7",
+      "Pod events: \"Back-off restarting failed container worker\"",
+      "Logs: \"stress: info: [1] dispatching hogs: 0 cpu, 0 io, 1 vm, 0 hdd\""
+    ],
+    "confidence": 0.95
+  },
+  "grounding": 0.67,
+  "action": {
+    "kind": "increase_memory_limit",
+    "namespace": "scenarios",
+    "deployment": "report-worker",
+    "summary": "Increase the memory limit of the report-worker deployment from 64Mi to at least 150Mi to prevent OOMKills caused by the stress command allocating 150M memory.",
+    "commands": [
+      "kubectl set resources deployment report-worker -n scenarios --limits=memory=200Mi"
+    ],
+    "risk": "low"
+  },
+  "decision": {
+    "approved": true,
+    "by": "run_agent.py",
+    "comment": ""
+  },
+  "outcome": "approved",
+  "thread_id": "e7329243c21b0836-2026-11-27T12:17:14.425Z-dev1796284660",
+  "recording": "oom-01",
+  "time_to_diagnosis_s": 29.64368643999842,
+  "model_calls": 9,
+  "input_tokens": 12907,
+  "output_tokens": 820,
+  "cost_usd": 0.00647
+}

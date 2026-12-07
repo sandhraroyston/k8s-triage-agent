@@ -1,0 +1,59 @@
+{
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "PodCrashLooping",
+      "container": "worker",
+      "endpoint": "http",
+      "instance": "10.42.0.7:8080",
+      "job": "kube-state-metrics",
+      "namespace": "scenarios",
+      "pod": "report-worker-7b4c79f899-6qm8v",
+      "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+      "reason": "CrashLoopBackOff",
+      "service": "kps-kube-state-metrics",
+      "uid": "fc8ad9be-5509-42cc-aa6e-e766e9cb6075"
+    },
+    "annotations": {},
+    "startsAt": "2026-11-27T12:22:14.425Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "http://kps-kube-prometheus-stack-prometheus.monitoring:9090/graph?g0.expr=kube_pod_container_status_waiting_reason%7Bnamespace%3D%22scenarios%22%2Creason%3D%22CrashLoopBackOff%22%7D+%3D%3D+1&g0.tab=1",
+    "fingerprint": "7a39c1d829295bd8"
+  },
+  "plan": "- Affected workload: scenarios namespace, deployment report-worker\n- Check the pod status and restarts with list_pods to confirm crash looping\n- Use describe_pod on report-worker-7b4c79f899-6qm8v to find recent events and container state details\n- Retrieve get_pod_events for the pod to identify any warnings or errors around crash times\n- Examine get_pod_logs for the worker container to see error messages or stack traces\n- Query promql_query for related metrics like CPU, memory, and pod restarts trends to correlate resource issues",
+  "tool_calls_used": 3,
+  "diagnosis": {
+    "root_cause": "The worker container tries to allocate 150M memory but has a memory limit of 64Mi, causing it to be OOMKilled.",
+    "category": "oom",
+    "namespace": "scenarios",
+    "deployment": "report-worker",
+    "evidence": [
+      "\"terminated\": \"OOMKilled\", \"exit_code\": 137",
+      "\"restart_count\": 7",
+      "Container args: \"--vm-bytes\", \"150M\"",
+      "Memory limits: \"64Mi\"",
+      "Event: \"Back-off restarting failed container worker\""
+    ],
+    "confidence": 0.95
+  },
+  "grounding": 0.4,
+  "action": {
+    "kind": "increase_memory_limit",
+    "namespace": "scenarios",
+    "deployment": "report-worker",
+    "summary": "Increase the memory limit of the report-worker deployment from 64Mi to at least 150Mi to prevent OOMKilled errors, as the container tries to allocate 150M memory.",
+    "commands": [
+      "kubectl set resources deployment report-worker -n scenarios --limits=memory=150Mi"
+    ],
+    "risk": "low"
+  },
+  "outcome": "escalated",
+  "escalation_reason": "only 40% of the evidence quotes were found in tool output",
+  "thread_id": "7a39c1d829295bd8-2026-11-27T12:22:14.425Z-dev1796284695",
+  "recording": "oom-01-crashloop",
+  "time_to_diagnosis_s": 13.809378254001786,
+  "model_calls": 7,
+  "input_tokens": 8307,
+  "output_tokens": 604,
+  "cost_usd": 0.00429
+}
