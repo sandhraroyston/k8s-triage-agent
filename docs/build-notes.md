@@ -67,13 +67,14 @@ Posts alerts to the API, including when they clear
 During development the URL is the WSL IP; in Phase 5 it becomes http://triage-agent.triage.svc:8080/alerts
 deploy/alert-rules.yaml: the four alerts
 The file is a PrometheusRule, a custom Kubernetes resource the operator watches and loads into Prometheus. The operator only picks up rules labelled release: kps, so that label is required.
-Each rule has three parts: expr (a PromQL condition that is true while the problem exists), for (how long it must stay true before firing, so short blips are ignored), and annotations.summary (a readable sentence the agent receives). All four are filtered to namespace="scenarios", so only test workloads can trigger them.
+Each rule has three parts: expr (a PromQL condition that is true while the problem exists), for (how long it must stay true before firing, so short blips are ignored), and keep_firing_for: 5m (added in Phase 4: how long it keeps firing after the condition clears, so a brief gap doesn't resolve and re-fire it). All four are filtered to namespace="scenarios", so only test workloads can trigger them.
+Correction (checked 2026-12-07 against deploy/alert-rules.yaml and the live PrometheusRule): annotations.summary, the max_over_time PodCrashLooping rule and the max by DeploymentReplicasUnavailable rule described in Phase 1 were never in the applied file. The table shows the rules as they really run.
 Alert
 Condition (kube-state-metrics metric)
 Fires when
 PodCrashLooping
-max_over_time(kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"}[3m]) >= 1
-A container waits in CrashLoopBackOff for 1 minute
+kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"} == 1
+A container waits in CrashLoopBackOff for 1 minute; keeps firing for 5 minutes after it clears
 PodOOMKilled
 kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1
 The container's last exit was an out-of-memory kill (30 s)
@@ -81,7 +82,7 @@ ContainerConfigError
 kube_pod_container_status_waiting_reason{reason="CreateContainerConfigError"} == 1
 Kubernetes can't create the container because its config is broken (30 s)
 DeploymentReplicasUnavailable
-max by (namespace, deployment) (kube_deployment_status_replicas_available) < max by (namespace, deployment) (kube_deployment_spec_replicas)
+kube_deployment_status_replicas_available < kube_deployment_spec_replicas
 Fewer ready pods than desired for 2 minutes
 scenarios/: four workloads broken on purpose
 Each scenario is a realistic Deployment with one planted fault, kept as a flat file.
@@ -157,13 +158,13 @@ Wrong port in the URL (9093 is Alertmanager's own)
 http://<WSL IP>:8080/alerts
 DeploymentReplicasUnavailable carried pod=kps-kube-state-metrics-...
 Deployment metrics have no pod of their own, so Prometheus attached the exporter's pod
-max by (namespace, deployment) (...) in the rule
+Planned: max by (namespace, deployment) (...) in the rule. Not in the applied rule (checked 2026-12-07)
 PodCrashLooping didn't fire for crashloop-01
 Each restart briefly sets the container to Running, resetting the rule's 1-minute for: timer
-max_over_time(...[3m]) >= 1
+Planned: max_over_time(...[3m]) >= 1, but never applied. It fired once the back-off grew past 1 minute, then flapped in Phase 4; fixed with keep_firing_for: 5m (see Phase 4)
 Different deployments' alerts batched together
 With no pod label, all deployment alerts shared one Alertmanager group
-group_by: [alertname, namespace, pod, deployment]
+Planned: group_by: [alertname, namespace, pod, deployment]. deploy/kps-values.yaml has [alertname, namespace, pod] (checked 2026-12-07)
 One root cause fires several alerts: the OOM scenario fires PodOOMKilled, then PodCrashLooping, then DeploymentReplicasUnavailable. Every scenario where pods aren't Ready also fires DeploymentReplicasUnavailable after about 2 minutes.
 Final recordings: oom-01, oom-01-crashloop, oom-01-deployment, crashloop-01, config-01, readiness-01 and resolved-example.
 Hand-off to Phase 2
@@ -553,11 +554,15 @@ tee -a logs/api.log
 Four paused runs for one PodCrashLooping incident (10:46, 10:49, 10:53, 10:59 UTC)
 The alert flapped; each firing had a new startsAt, so a new thread_id
 Fingerprint check above; the three later runs were rejected as duplicates
+Why the alert flapped (Prometheus, 10:40-11:05 UTC)
+The rule is waiting_reason == 1 with for: 1m. Each container restart (restart count 6, 7, 8 at 10:46:45, 10:51:45, 10:56:45) cleared CrashLoopBackOff for 45-75 s, so the alert resolved; when it came back, the 1-minute for: timer started again. Prometheus (up since 2026-12-05) and kube-state-metrics did not restart
+keep_firing_for: 5m on all four rules (applied; Prometheus reports 300 s). The longest gap between firings was about 2.5 min
 Results
 Tests: 15 -> 46 passing, about 3 s, no model calls.
 Live runs from crashloop-01: approve (200, then 409 on a second approve), reject (escalated with the reason), and the restart test: a run paused at approval, uvicorn stopped and started as a new process (PID 751601 -> 772647), the run still awaiting_approval, approved, finished. Resume took 23-25 ms.
 Live flap check, no model calls: an alert with the flapping fingerprint and a new startsAt was skipped with "open run 58b887a579b5bf40-2026-12-07T10:46:14.425Z"; the rejected runs for that fingerprint did not block.
-Findings for later: the category once came back config instead of crashloop for a missing env var; proposed commands contain &lt;value&gt; instead of <value> (from the model); why PodCrashLooping flaps despite max_over_time[3m] is still to be checked (keep_firing_for: 5m planned).
+Findings for later: the category once came back config instead of crashloop for a missing env var; proposed commands contain &lt;value&gt; instead of <value> (from the model); the Phase 1 alert-rule fixes (max by, annotations.summary, group_by deployment) were documented but never applied; decide whether to restore them.
+New script: scripts/prom_range.py prints a Prometheus range query as time ranges per series (read-only; used for the flap investigation).
 Spend in Phase 4: about $0.04 (3 posted runs + 5 started by Alertmanager).
 Hand-off to Phase 5
 The API runs on the laptop and reaches Prometheus and Postgres through port-forwards. Phase 5 packages it as one image, deploys it in triage as Deployment + Service triage-agent with a read-only ClusterRole (no Secrets, no write verbs), reads config from a Kubernetes Secret, uses load_incluster_config() and in-cluster URLs, points the webhook at http://triage-agent.triage.svc:8080/alerts, and saves kubectl auth can-i output as proof. It still runs as one replica, because the running set is in process memory.

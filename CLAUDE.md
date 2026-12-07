@@ -76,7 +76,8 @@ The agent is read-only: a human applies approved fixes. There is no executor ser
   - Resume: `Command(resume={"approved": bool, "by": str, "comment": str})`
   - Escalates on: namespace not allowed, unknown cause, kind none, confidence < 0.6, grounding < 0.5, rejection
   - State holds plain dicts (`model_dump()`), so a Postgres checkpointer can store it
-- `scripts/run_agent.py recordings/<x>.json [--decision ask|approve|reject] [--save] [--no-trace]`; `scripts/summarize_runs.py`
+- `scripts/run_agent.py recordings/<x>.json [--decision ask|approve|reject] [--save] [--no-trace]`; `scripts/summarize_runs.py`;
+  `scripts/prom_range.py '<PromQL>' [--start --end --step --as-time]` (read-only; series as time ranges, UTC)
 - `recordings/`: oom-01, oom-01-crashloop, oom-01-deployment, crashloop-01, config-01, readiness-01, resolved-example
 - `scenarios/`: oom-01, crashloop-01, config-01, readiness-01 manifests and `expected.yaml` (answer key)
 - `runbooks/`, `scripts/load_runbooks.py` (Postgres full-text search), `deploy/` (kps values, alert rules, postgres.yaml)
@@ -95,10 +96,12 @@ Details, decisions and live numbers: `docs/phase-4-notes.md`.
 
 ## Open items from Phase 4 (decide with the user)
 
-- Flapping alerts: FIXED (skip while a run for the same fingerprint is running or awaiting_approval). Still open:
-  why PodCrashLooping flaps despite `max_over_time[3m]` (fired 10:46, 10:49, 10:53, 10:59 UTC on 2026-12-07).
-  NEXT small step: `keep_firing_for: 5m` on all four rules in `deploy/alert-rules.yaml` (applying it changes the
-  cluster) and read-only Prometheus queries for 10:40-10:55 UTC (ALERTS, waiting_reason, KSM/Prometheus restarts)
+- Flapping alerts: FIXED twice. The API skips an alert while a run for the same fingerprint is running or
+  awaiting_approval, and all four rules have `keep_firing_for: 5m` (applied 2026-12-07). Cause: each restart
+  cleared CrashLoopBackOff for 45-75 s and restarted the `for: 1m` timer. `scripts/prom_range.py` (read-only)
+  prints Prometheus range queries as time ranges
+- Docs drift, decide with the user: build-notes Phase 1 describes `max_over_time[3m]`, `max by (namespace,
+  deployment)`, `annotations.summary` and `deployment` in `group_by`, but none is in `deploy/` or the cluster
 - Run `58b887a579b5bf40-2026-12-07T10:46:14.425Z` and `e4d6cfd767765367-2026-12-07T10:46:14.425Z` are still
   awaiting_approval; the first blocks new PodCrashLooping runs for orders-api until approved or rejected
 - Known limits: a run killed mid-gather is not resumed (shows `stopped`); one uvicorn worker; usage lost on restart;
@@ -114,10 +117,26 @@ Also list the lines to change in the project status file. Keep it short and fact
 
 ## Later phases (do not start without the user)
 
-- Phase 5 (reduced, NEXT): Dockerfile (uv, one image), read-only RBAC (ServiceAccount + ClusterRole get/list/watch on
-  pods, pods/log, events, services, configmaps, deployments, replicasets; no Secrets), agent Deployment + Service
-  `triage-agent` in `triage` on 8080, config from a Kubernetes Secret, `load_incluster_config()`, in-cluster URLs for
-  Prometheus and Postgres, webhook to `http://triage-agent.triage.svc:8080/alerts`, save `kubectl auth can-i` output
+- Phase 5 (reduced, NEXT; plan agreed in outline, start at step 0 when the user says so). Done when a real alert
+  reaches the in-cluster agent and `kubectl auth can-i` proves it cannot change anything. Steps:
+  0. Prep: approve/reject the 2 awaiting_approval runs, generate a new APPROVAL_TOKEN, check Docker is available
+  1. `Dockerfile` (uv, deps layer first, non-root) + `.dockerignore` (.env, .venv, logs/, .git)
+  2. `docker build`, `docker save | sudo k3s ctr images import -`, stop Docker (cluster change: image)
+  3. `deploy/agent-rbac.yaml`: ServiceAccount + get/list/watch on pods, pods/log, events, services, configmaps,
+     deployments, replicasets; no Secrets, no write verbs. DECIDE: namespaced Role in `scenarios` (recommended, tools
+     are allowlisted to it) or ClusterRole
+  4. Secret created by the user on the command line (keys, DATABASE_URL, token; never committed, never shown to
+     Claude); non-secret env in the Deployment: PROM_URL=http://kps-kube-prometheus-stack-prometheus.monitoring.svc:9090,
+     DB host postgres.triage.svc. `agent/k8s.py` already falls back from in-cluster to kubeconfig
+  5. `deploy/agent.yaml`: Deployment (1 replica, strategy Recreate, /healthz probes, memory limit ~384Mi to tune,
+     non-root, no privilege escalation) + Service `triage-agent` port 8080 in `triage`
+  6. `kubectl auth can-i` checks (yes: get pods/log; no: delete pods, get secrets, patch deployments) -> `docs/rbac-proof.txt`
+  7. Webhook URL in `deploy/kps-values.yaml` -> `http://triage-agent.triage.svc:8080/alerts`, `helm upgrade`; then STOP
+     the laptop uvicorn (two processes = two running sets = duplicate runs)
+  8. End to end: break crashloop-01, run pauses, `kubectl delete pod` the agent, still awaiting_approval, approve via
+     `kubectl port-forward svc/triage-agent 8080` (~1 model run, ~$0.005)
+  9. `docs/phase-5-notes.md`, update CLAUDE.md, build-notes, build-plan
+  Optional, user decides: restore the Phase 1 rule fixes (see open items)
 - Phase 7: 12 scenarios (3 variants x 4 types) with `expected.yaml` written before any run; eval runner (break the
   scenario, post the alert, wait for approval or escalation, auto-reject, score, clean up); LLM judge with 10-20% hand
   check; no-tools baseline from alert text only; reuse `UsageCounter` and `summarize_runs.py`; one CSV of results

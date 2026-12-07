@@ -63,9 +63,16 @@ The graph (`agent/graph.py`), prompts and guards did not change.
 
 ## Findings from the live runs
 
-- **Fixed: flapping alert started a new run each time** (see Problems hit). Still open: why the
-  rule flaps despite `max_over_time[3m]`. Next step adds `keep_firing_for: 5m` to the alert rules
-  and checks `ALERTS` and `kube_pod_container_status_waiting_reason` in Prometheus for 10:40-10:55 UTC.
+- **Fixed: flapping alert started a new run each time** (see Problems hit).
+- **Why it flapped (checked in Prometheus with `scripts/prom_range.py`, 10:40-11:05 UTC).** The live rule
+  is `waiting_reason{reason="CrashLoopBackOff"} == 1` with `for: 1m`; the `max_over_time[3m]` version in
+  build-notes was never applied. Each container restart (count 6, 7, 8 at 10:46:45, 10:51:45, 10:56:45)
+  cleared CrashLoopBackOff for 45-75 s, so the alert resolved, then waited a new 1-minute `for:` and
+  fired with a new `startsAt`. Prometheus (up since 2026-12-05) and kube-state-metrics did not restart.
+  Fix: `keep_firing_for: 5m` on all four rules (applied; Prometheus reports 300 s). The longest gap
+  between firings was about 2.5 min, so the four alerts would have been one.
+- **Docs drift.** Also described in Phase 1 but not in `deploy/` or the cluster: `max by (namespace,
+  deployment)` in DeploymentReplicasUnavailable, `annotations.summary`, and `deployment` in `group_by`.
 - **Category varied between runs.** Run B named the right root cause (`DATABASE_URL` missing,
   KeyError) but chose category `config`; `DIAGNOSE_SYSTEM` defines a missing env var as
   `crashloop`. Phase 3 never showed this. It matters for Phase 7 scoring.
