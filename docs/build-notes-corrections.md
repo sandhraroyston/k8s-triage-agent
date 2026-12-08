@@ -1,5 +1,12 @@
 # Build-notes corrections (2026-12-08)
 
+> **Status: APPLIED (2026-12-08, commit `0f0682c`).** The master doc had stopped at the Phase 4 hand-off, so more
+> than Part B was missing. Phases 4, 5 and 7 and the image sections were appended to the master. A1-A8, plus the earlier
+> repo-only fixes (keep_firing_for, the rule correction, no approvals table), were appended as one table, "Corrections
+> to Phases 1-3 (checked 2026-12-08)", instead of being edited inline. The master was then re-exported to
+> `docs/build-notes.md`. Line numbers below refer to the old export (`2b2ea76`). This file is kept as the evidence
+> (commands and live values) behind that table.
+
 `docs/build-notes.md` is an export of the master build-notes doc. These corrections are for the master; after
 applying them, re-export. Line numbers refer to `docs/build-notes.md` at commit `2b2ea76`.
 

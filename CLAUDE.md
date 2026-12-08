@@ -142,9 +142,11 @@ known limits. Every number comes from `results.md` / `phase-7-notes.md` / `runs.
   awaiting_approval, and all four rules have `keep_firing_for: 5m` (applied 2026-12-07). Cause: each restart
   cleared CrashLoopBackOff for 45-75 s and restarted the `for: 1m` timer. `scripts/prom_range.py` (read-only)
   prints Prometheus range queries as time ranges
-- Docs drift: checked read-only against the live config 2026-12-08; all 8 mismatches (A1-A8: routes/Watchdog,
-  repeat_interval 4h, group_by without deployment, chart inhibit_rules, rule table, "planned" rows, annotations.summary,
-  recordings) written up in `docs/build-notes-corrections.md` for the user to apply to the master doc. Repo files
+- Docs drift: FIXED 2026-12-08 (commit 0f0682c). All 8 mismatches (A1-A8: routes/Watchdog, repeat_interval 4h,
+  group_by without deployment, chart inhibit_rules, rule table, "planned" rows, annotations.summary, recordings) from
+  `docs/build-notes-corrections.md` were appended to the master doc as a "Corrections to Phases 1-3" table, together
+  with Phases 4, 5, 7 and the image sections (the master had stopped at the Phase 4 hand-off); then re-exported to
+  `docs/build-notes.md`. The corrections file is history now. Repo files
   match the live config. group_by: document only (user decision; /alerts handles each alert separately, so it only
   adds batching delay). `deploy/alert-rules.yaml` is no longer frozen
 - Image: DONE 2026-12-08, the pod runs 0.1.1 with the Phase 7 guard fix (built, imported, `kubectl diff` = image
