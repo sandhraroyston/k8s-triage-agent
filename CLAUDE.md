@@ -142,11 +142,11 @@ known limits. Every number comes from `results.md` / `phase-7-notes.md` / `runs.
   awaiting_approval, and all four rules have `keep_firing_for: 5m` (applied 2026-12-07). Cause: each restart
   cleared CrashLoopBackOff for 45-75 s and restarted the `for: 1m` timer. `scripts/prom_range.py` (read-only)
   prints Prometheus range queries as time ranges
-- Docs drift: `max_over_time[3m]` and `max by` APPLIED in Phase 7. Still open (user decides): group_by has no
-  `deployment` (DRU alerts of different deployments share one Alertmanager group); repeat_interval 4h undocumented
-  (build-notes suggests 5m for dev); build-notes says `routes: []` but the chart's Watchdog -> 'null' sub-route is
-  live; build-notes rule table + line 71 correction outdated; `annotations.summary` never existed; 31 raw
-  recordings undocumented. `deploy/alert-rules.yaml` is no longer frozen
+- Docs drift: checked read-only against the live config 2026-12-08; all 8 mismatches (A1-A8: routes/Watchdog,
+  repeat_interval 4h, group_by without deployment, chart inhibit_rules, rule table, "planned" rows, annotations.summary,
+  recordings) written up in `docs/build-notes-corrections.md` for the user to apply to the master doc. Repo files
+  match the live config. group_by: document only (user decision; /alerts handles each alert separately, so it only
+  adds batching delay). `deploy/alert-rules.yaml` is no longer frozen
 - Image: DONE 2026-12-08, the pod runs 0.1.1 with the Phase 7 guard fix (built, imported, `kubectl diff` = image
   line only, rolled out; pod Ready, guard line present in /app). The fix was never triggered in the eval (unit tests
   only). Guard edge case FIXED (2026-12-08, live in image 0.1.2): any fix kind with no command left escalates;
@@ -265,6 +265,8 @@ Also list the lines to change in the project status file. Keep it short and fact
 
 - `docs/build-notes.md`: what Phases 1-3 built, every design decision and every bug already fixed.
   Read the relevant section before changing a file it covers, so earlier fixes are not undone.
+  NEVER EDIT IT: it is an export of the user's claude.ai master doc and gets overwritten on re-export. Put changes in
+  a corrections file (e.g. `docs/build-notes-corrections.md`: section, says now, live/correct, evidence)
 - `docs/phase-4-notes.md`: Phase 4 files, design decisions, problems, live results and known limits.
 - `docs/phase-5-notes.md`: Phase 5 (in-cluster agent) files, design decisions, problems, live results, known limits.
 - `docs/build-plan.md`: the original plan. THIS FILE (CLAUDE.md) OVERRIDES IT. Out of date in the plan:
