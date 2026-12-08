@@ -1,0 +1,34 @@
+{
+  "annotations": {},
+  "endsAt": "2026-12-08T08:46:44.425Z",
+  "fingerprint": "4f6e6c8710e741b8",
+  "receivers": [
+    {
+      "name": "triage-agent"
+    }
+  ],
+  "startsAt": "2026-12-08T08:42:44.425Z",
+  "status": {
+    "inhibitedBy": [],
+    "mutedBy": [],
+    "silencedBy": [
+      "9adce477-b489-4b94-810c-0d6619e3df45"
+    ],
+    "state": "suppressed"
+  },
+  "updatedAt": "2026-12-08T08:42:50.290Z",
+  "generatorURL": "http://kps-kube-prometheus-stack-prometheus.monitoring:9090/graph?g0.expr=max_over_time%28kube_pod_container_status_waiting_reason%7Bnamespace%3D%22scenarios%22%2Creason%3D%22CrashLoopBackOff%22%7D%5B3m%5D%29+%3E%3D+1&g0.tab=1",
+  "labels": {
+    "alertname": "PodCrashLooping",
+    "container": "sync",
+    "endpoint": "http",
+    "instance": "10.42.0.67:8080",
+    "job": "kube-state-metrics",
+    "namespace": "scenarios",
+    "pod": "inventory-sync-6ff4f6cbcd-5gn6p",
+    "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+    "reason": "CrashLoopBackOff",
+    "service": "kps-kube-state-metrics",
+    "uid": "fc12d7ce-fad1-4bd0-ac0e-138b9bdf9881"
+  }
+}

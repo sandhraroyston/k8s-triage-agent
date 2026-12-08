@@ -1,0 +1,109 @@
+
+### oom-01: apply, wait up to 600s for PodOOMKilled
+oom-01: alert after 61.3s (fingerprint 66e88c2438a3d19f)
+WARNING triage: ESCALATE PodOOMKilled scenarios/report-worker-7b4c79f899-s58gl: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The worker container runs a stress command allocating 150M memory, which exceeds its 64Mi memory limit, causing it to be OOMKilled.
+  r1: oom | approval=True (expected approval) | tools 5 | $0.00641 | The worker container runs a stress command allocating 150M memory, which exceeds its 64Mi 
+WARNING triage: ESCALATE PodOOMKilled scenarios/report-worker-7b4c79f899-s58gl: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The worker container runs stress with --vm-bytes 150M, requesting 150MB memory, which exceeds the Kubernetes memory limit of 64Mi, causing OOMKilled restarts.
+  r2: oom | approval=True (expected approval) | tools 5 | $0.00642 | The worker container runs stress with --vm-bytes 150M, requesting 150MB memory, which exce
+WARNING triage: ESCALATE PodOOMKilled scenarios/report-worker-7b4c79f899-s58gl: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The worker container runs the stress command requesting 150M memory (--vm-bytes 150M) which exceeds its Kubernetes memory limit of 64Mi, causing it to be OOMKilled.
+  r3: oom | approval=True (expected approval) | tools 5 | $0.00656 | The worker container runs the stress command requesting 150M memory (--vm-bytes 150M) whic
+
+### oom-02: apply, wait up to 600s for PodOOMKilled
+oom-02: alert after 93.5s (fingerprint 05c867a059e9f831)
+WARNING triage: ESCALATE PodOOMKilled scenarios/image-resizer-7f4f94c99d-5vkvj: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The container 'resizer' continuously appends 10 MiB buffers, causing memory usage to exceed its 128Mi limit and triggering OOMKilled with exit code 137.
+  r1: oom | approval=True (expected approval) | tools 5 | $0.00634 | The container 'resizer' continuously appends 10 MiB buffers, causing memory usage to excee
+WARNING triage: ESCALATE PodOOMKilled scenarios/image-resizer-7f4f94c99d-5vkvj: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The resizer container repeatedly allocates 10MiB buffers, causing memory usage to grow beyond its 128Mi memory limit and triggering OOMKilled with exit code 137.
+  r2: oom | approval=True (expected approval) | tools 5 | $0.0064 | The resizer container repeatedly allocates 10MiB buffers, causing memory usage to grow bey
+WARNING triage: ESCALATE PodOOMKilled scenarios/image-resizer-7f4f94c99d-5vkvj: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The container 'resizer' needs more memory than its 128Mi limit due to continuous allocation of 10 MiB buffers, causing it to be OOMKilled.
+  r3: oom | approval=True (expected approval) | tools 4 | $0.00541 | The container 'resizer' needs more memory than its 128Mi limit due to continuous allocatio
+
+### oom-03: apply, wait up to 600s for PodOOMKilled
+oom-03: alert after 51.1s (fingerprint 391e9edaccb314d2)
+WARNING triage: ESCALATE PodOOMKilled scenarios/api-gateway-67c88d79bb-qjzs9: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The log-shipper container requests 100M memory via the stress command but has a memory limit of only 32Mi, causing it to be OOMKilled.
+  r1: oom | approval=True (expected approval) | tools 5 | $0.00696 | The log-shipper container requests 100M memory via the stress command but has a memory lim
+WARNING triage: ESCALATE PodOOMKilled scenarios/api-gateway-67c88d79bb-qjzs9: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The log-shipper container requests 100M memory via the stress command but has a memory limit of only 32Mi, causing it to be OOMKilled.
+  r2: oom | approval=True (expected approval) | tools 5 | $0.00718 | The log-shipper container requests 100M memory via the stress command but has a memory lim
+WARNING triage: ESCALATE PodOOMKilled scenarios/api-gateway-67c88d79bb-qjzs9: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The log-shipper container is configured with a memory limit of 32Mi but runs the stress command requesting 100M memory, causing it to exceed the limit and be OOMKilled.
+  r3: oom | approval=True (expected approval) | tools 5 | $0.00686 | The log-shipper container is configured with a memory limit of 32Mi but runs the stress co
+
+### crashloop-01: apply, wait up to 600s for PodCrashLooping
+crashloop-01: alert after 233.8s (fingerprint 7fa07bc32c51e491)
+WARNING triage: ESCALATE PodCrashLooping scenarios/orders-api-856b4956b4-wnqbs: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The container's command tries to access the environment variable 'DATABASE_URL', which is not set in the container's environment variables list.
+  r1: crashloop | approval=True (expected approval) | tools 4 | $0.00497 | The container's command tries to access the environment variable 'DATABASE_URL', which is 
+WARNING triage: ESCALATE PodCrashLooping scenarios/orders-api-856b4956b4-wnqbs: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The container command tries to access the environment variable 'DATABASE_URL' which is not set, causing a KeyError and exit code 1.
+  r2: crashloop | approval=True (expected approval) | tools 4 | $0.0054 | The container command tries to access the environment variable 'DATABASE_URL' which is not
+WARNING triage: ESCALATE PodCrashLooping scenarios/orders-api-856b4956b4-wnqbs: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The container's command tries to access the environment variable 'DATABASE_URL', which is not set in the pod's container environment.
+  r3: config | approval=True (expected approval) | tools 3 | $0.00429 | The container's command tries to access the environment variable 'DATABASE_URL', which is 
+
+### crashloop-02: apply, wait up to 600s for PodCrashLooping
+crashloop-02: alert after 346.0s (fingerprint 4f6e6c8710e741b8)
+WARNING triage: ESCALATE PodCrashLooping scenarios/inventory-sync-6ff4f6cbcd-5gn6p: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The container's command tries to read the file '/etc/inventory/config.yaml' which does not exist, causing a FileNotFoundError and exit code 1.
+  r1: config | approval=True (expected approval) | tools 4 | $0.00509 | The container's command tries to read the file '/etc/inventory/config.yaml' which does not
+WARNING triage: ESCALATE PodCrashLooping scenarios/inventory-sync-6ff4f6cbcd-5gn6p: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The container's command tries to read the file '/etc/inventory/config.yaml' which does not exist, causing a FileNotFoundError and the container to exit with code 1.
+  r2: crashloop | approval=True (expected approval) | tools 4 | $0.00494 | The container's command tries to read the file '/etc/inventory/config.yaml' which does not
+WARNING triage: ESCALATE PodCrashLooping scenarios/inventory-sync-6ff4f6cbcd-5gn6p: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The container's command tries to read the file '/etc/inventory/config.yaml' which does not exist, causing a FileNotFoundError and exit code 1.
+  r3: config | approval=True (expected approval) | tools 5 | $0.00609 | The container's command tries to read the file '/etc/inventory/config.yaml' which does not
+
+### crashloop-03: apply, wait up to 600s for PodCrashLooping
+crashloop-03: alert after 234.2s (fingerprint 6fb141b8b60d4055)
+WARNING triage: ESCALATE PodCrashLooping scenarios/billing-api-5bd7c555f5-zwnb8: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The environment variable PORT is set to the string 'eighty', which causes a ValueError when the container command tries to convert it to an integer.
+  r1: crashloop | approval=True (expected approval) | tools 4 | $0.00531 | The environment variable PORT is set to the string 'eighty', which causes a ValueError whe
+WARNING triage: ESCALATE PodCrashLooping scenarios/billing-api-5bd7c555f5-zwnb8: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The environment variable PORT is set to the string "eighty" instead of a numeric port value, causing the Python command to fail when it tries to convert it to an integer.
+  r2: crashloop | approval=True (expected approval) | tools 2 | $0.00372 | The environment variable PORT is set to the string "eighty" instead of a numeric port valu
+WARNING triage: ESCALATE PodCrashLooping scenarios/billing-api-5bd7c555f5-zwnb8: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The environment variable PORT is set to the string "eighty", which is not a valid integer, causing the Python startup command to fail with exit code 1.
+  r3: crashloop | approval=True (expected approval) | tools 2 | $0.00378 | The environment variable PORT is set to the string "eighty", which is not a valid integer,
+
+### config-01: apply, wait up to 600s for ContainerConfigError
+config-01: alert after 71.4s (fingerprint f9daa89c0a552de6)
+WARNING triage: ESCALATE ContainerConfigError scenarios/payments-7cd9b55dff-wndsk: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The container 'payments' cannot start because the key 'PAYMENT_GATEWAY_URL' is missing from the ConfigMap 'scenarios/payments-config'.
+  r1: config | approval=True (expected approval) | tools 2 | $0.00336 | The container 'payments' cannot start because the key 'PAYMENT_GATEWAY_URL' is missing fro
+WARNING triage: ESCALATE ContainerConfigError scenarios/payments-7cd9b55dff-wndsk: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The container 'payments' cannot start because the key 'PAYMENT_GATEWAY_URL' is missing from the ConfigMap 'scenarios/payments-config'.
+  r2: config | approval=True (expected approval) | tools 3 | $0.00351 | The container 'payments' cannot start because the key 'PAYMENT_GATEWAY_URL' is missing fro
+WARNING triage: ESCALATE ContainerConfigError scenarios/payments-7cd9b55dff-wndsk: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The container 'payments' cannot start because the key 'PAYMENT_GATEWAY_URL' is missing from the ConfigMap 'scenarios/payments-config'.
+  r3: config | approval=True (expected approval) | tools 3 | $0.00356 | The container 'payments' cannot start because the key 'PAYMENT_GATEWAY_URL' is missing fro
+
+### config-02: apply, wait up to 600s for ContainerConfigError
+config-02: alert after 81.2s (fingerprint f2d24980f3b2a3ff)
+WARNING triage: ESCALATE ContainerConfigError scenarios/notifications-74d6bd45cc-82c8r: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The container 'notifier' cannot start because the ConfigMap 'notifications-config' is missing, which is required for the environment variable 'SMTP_HOST'.
+  r1: config | approval=True (expected approval) | tools 2 | $0.00337 | The container 'notifier' cannot start because the ConfigMap 'notifications-config' is miss
+WARNING triage: ESCALATE ContainerConfigError scenarios/notifications-74d6bd45cc-82c8r: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The container 'notifier' cannot start because the ConfigMap 'notifications-config' is missing, which is required for the environment variable 'SMTP_HOST'.
+  r2: config | approval=True (expected approval) | tools 2 | $0.0034 | The container 'notifier' cannot start because the ConfigMap 'notifications-config' is miss
+WARNING triage: ESCALATE ContainerConfigError scenarios/notifications-74d6bd45cc-82c8r: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The container 'notifier' cannot start because the ConfigMap 'notifications-config' is missing, which is required for the environment variable 'SMTP_HOST'.
+  r3: config | approval=True (expected approval) | tools 2 | $0.00334 | The container 'notifier' cannot start because the ConfigMap 'notifications-config' is miss
+
+### config-03: apply, wait up to 600s for ContainerConfigError
+config-03: alert after 71.2s (fingerprint 8a9851120b41b855)
+WARNING triage: ESCALATE ContainerConfigError scenarios/ledger-66f458c5cc-jgl4z: no safe fix to propose | diagnosis: The container 'ledger' cannot start because the secret 'ledger-db' required for the environment variable 'DB_PASSWORD' is missing.
+  r1: config | approval=False (expected escalated) | tools 2 | $0.00314 | The container 'ledger' cannot start because the secret 'ledger-db' required for the enviro
+WARNING triage: ESCALATE ContainerConfigError scenarios/ledger-66f458c5cc-jgl4z: no safe fix to propose | diagnosis: The container 'ledger' cannot start because the secret 'ledger-db' referenced for the environment variable DB_PASSWORD is missing.
+  r2: config | approval=False (expected escalated) | tools 3 | $0.00344 | The container 'ledger' cannot start because the secret 'ledger-db' referenced for the envi
+WARNING triage: ESCALATE ContainerConfigError scenarios/ledger-66f458c5cc-jgl4z: no safe fix to propose | diagnosis: The container cannot start because the secret "ledger-db" referenced by the environment variable DB_PASSWORD is missing.
+  r3: config | approval=False (expected escalated) | tools 2 | $0.00338 | The container cannot start because the secret "ledger-db" referenced by the environment va
+
+### readiness-01: apply, wait up to 600s for DeploymentReplicasUnavailable
+readiness-01: alert after 142.4s (fingerprint d42a6fb23d615951)
+WARNING triage: ESCALATE DeploymentReplicasUnavailable scenarios/storefront: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The readiness probes are failing because the application inside the pods is not serving the /healthz endpoint or not listening on port 80 as expected, causing HTTP 404 and connection refused errors.
+  r1: probe | approval=True (expected approval) | tools 5 | $0.00523 | The readiness probes are failing because the application inside the pods is not serving th
+WARNING triage: ESCALATE DeploymentReplicasUnavailable scenarios/storefront: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The readiness probe is configured to check the /healthz endpoint on port 80, but the nginx:1.27-alpine container does not serve this endpoint, resulting in HTTP 404 errors and connection refused errors.
+  r2: probe | approval=True (expected approval) | tools 5 | $0.00521 | The readiness probe is configured to check the /healthz endpoint on port 80, but the nginx
+WARNING triage: ESCALATE DeploymentReplicasUnavailable scenarios/storefront: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The readiness probe is configured to check HTTP GET on path /healthz port 80, but the nginx container does not serve the /healthz endpoint, causing repeated HTTP 404 and connection refused errors.
+  r3: probe | approval=True (expected approval) | tools 5 | $0.00523 | The readiness probe is configured to check HTTP GET on path /healthz port 80, but the ngin
+
+### readiness-02: apply, wait up to 600s for DeploymentReplicasUnavailable
+readiness-02: alert after 142.5s (fingerprint af4ac1eb255cda4e)
+ERROR opentelemetry.exporter.otlp.proto.http.trace_exporter: Failed to export spans batch due to timeout, max retries or shutdown.
+WARNING triage: ESCALATE DeploymentReplicasUnavailable scenarios/catalog: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The readiness probe HTTP GET on port 8080 is failing because the nginx container is not listening on port 8080 inside the pods.
+  r1: probe | approval=True (expected approval) | tools 5 | $0.00519 | The readiness probe HTTP GET on port 8080 is failing because the nginx container is not li
+WARNING triage: ESCALATE DeploymentReplicasUnavailable scenarios/catalog: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The readiness probes for the 'catalog' deployment pods are failing because the containers are not serving HTTP on port 8080, causing connection refused errors.
+  r2: probe | approval=True (expected approval) | tools 5 | $0.00517 | The readiness probes for the 'catalog' deployment pods are failing because the containers 
+WARNING triage: ESCALATE DeploymentReplicasUnavailable scenarios/catalog: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The readiness probe is configured to check HTTP on port 8080, but the nginx:1.27-alpine container is not serving on port 8080, causing connection refused errors.
+  r3: probe | approval=True (expected approval) | tools 5 | $0.00512 | The readiness probe is configured to check HTTP on port 8080, but the nginx:1.27-alpine co
+
+### readiness-03: apply, wait up to 600s for DeploymentReplicasUnavailable
+readiness-03: alert after 152.9s (fingerprint 654a628b19b8b760)
+WARNING triage: ESCALATE DeploymentReplicasUnavailable scenarios/search-api: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The readiness probe timeout is set to 1 second, but the Python HTTP server delays its response by 3 seconds, causing the readiness probes to consistently fail.
+  r1: probe | approval=True (expected approval) | tools 5 | $0.00574 | The readiness probe timeout is set to 1 second, but the Python HTTP server delays its resp
+WARNING triage: ESCALATE DeploymentReplicasUnavailable scenarios/search-api: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The readiness probe fails because the HTTP GET on path '/' port 8080 times out or is refused; the probe timeout is 1 second but the server delays response by 3 seconds, causing readiness probe failures.
+  r2: probe | approval=True (expected approval) | tools 5 | $0.00595 | The readiness probe fails because the HTTP GET on path '/' port 8080 times out or is refus
+WARNING triage: ESCALATE DeploymentReplicasUnavailable scenarios/search-api: fix rejected by eval-runner: auto-reject during evaluation | diagnosis: The readiness probe timeout is set to 1 second, but the Python HTTP server delays its response by 3 seconds, causing the readiness probes to fail repeatedly.
+  r3: probe | approval=True (expected approval) | tools 5 | $0.00548 | The readiness probe timeout is set to 1 second, but the Python HTTP server delays its resp

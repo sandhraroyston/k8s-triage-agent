@@ -1,0 +1,4 @@
+{"stage": "agent", "started": "2026-12-08T08:25:52.178Z", "git": "585033d", "scenarios": ["oom-01", "oom-02", "oom-03", "crashloop-01", "crashloop-02", "crashloop-03", "config-01", "config-02", "config-03", "readiness-01", "readiness-02", "readiness-03"], "repeats": 3, "silence": ["9adce477-b489-4b94-810c-0d6619e3df45"]}
+{"stage": "baseline", "started": "2026-12-08T09:06:06.535Z", "git": "585033d", "repeats": 3}
+{"stage": "bestguess", "started": "2026-12-08T09:07:15.509Z", "git": "585033d", "repeats": 1}
+{"stage": "judge", "started": "2026-12-08T09:07:50.365Z", "git": "585033d", "seed": 779212, "todo": 84}

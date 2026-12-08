@@ -1,0 +1,36 @@
+baseline config-01 r1: unknown | No evidence was provided to determine the underlying cause of the ContainerConfigError alert.
+baseline config-01 r2: unknown | The evidence does not show the cause of the ContainerConfigError alert for the payments container in
+baseline config-01 r3: unknown | No evidence was provided to determine the root cause of the ContainerConfigError alert.
+baseline config-02 r1: unknown | No evidence was provided to determine the underlying cause of the ContainerConfigError alert.
+baseline config-02 r2: unknown | The evidence does not show the cause of the ContainerConfigError alert for the notifier container in
+baseline config-02 r3: unknown | The evidence does not show the cause of the ContainerConfigError alert for the notifier container in
+baseline config-03 r1: unknown | No evidence was provided to determine the underlying cause of the ContainerConfigError alert.
+baseline config-03 r2: unknown | No evidence was provided to determine the underlying cause of the ContainerConfigError alert.
+baseline config-03 r3: unknown | No evidence was provided to determine the cause of the ContainerConfigError alert.
+baseline crashloop-01 r1: unknown | The evidence does not show the cause of the pod crash-looping.
+baseline crashloop-01 r2: unknown | The evidence does not show the cause of the pod crash looping.
+baseline crashloop-01 r3: unknown | The evidence does not show the cause of the pod crash looping because no tool output was gathered.
+baseline crashloop-02 r1: unknown | The evidence does not show the cause of the pod crash looping because no tool output was gathered.
+baseline crashloop-02 r2: unknown | The evidence does not show the cause of the pod crash-looping.
+baseline crashloop-02 r3: unknown | The evidence does not show the cause of the pod crash-looping.
+baseline crashloop-03 r1: unknown | The evidence does not show the cause of the pod crash looping.
+baseline crashloop-03 r2: unknown | The evidence does not show the cause of the pod crash-looping because no tool output was gathered.
+baseline crashloop-03 r3: unknown | The evidence does not show the cause of the pod crash looping because no tool output was gathered.
+baseline oom-01 r1: unknown | No evidence was provided to determine the root cause of the PodOOMKilled alert.
+baseline oom-01 r2: unknown | No evidence was provided to determine the root cause of the PodOOMKilled alert.
+baseline oom-01 r3: unknown | No evidence was provided to determine the root cause of the PodOOMKilled alert.
+baseline oom-02 r1: unknown | No evidence was provided to determine the root cause of the PodOOMKilled alert.
+baseline oom-02 r2: unknown | No evidence was provided to determine the root cause of the PodOOMKilled alert.
+baseline oom-02 r3: unknown | No evidence was provided to determine the root cause of the PodOOMKilled alert.
+baseline oom-03 r1: unknown | No evidence was provided to determine the underlying cause of the PodOOMKilled alert for the log-shi
+baseline oom-03 r2: unknown | No evidence was provided to determine the root cause of the PodOOMKilled alert for the log-shipper c
+baseline oom-03 r3: unknown | No evidence was provided to determine the root cause of the PodOOMKilled alert for the log-shipper c
+baseline readiness-01 r1: unknown | The evidence does not show the cause of the DeploymentReplicasUnavailable alert for the storefront d
+baseline readiness-01 r2: unknown | No evidence was provided to determine the underlying cause of the DeploymentReplicasUnavailable aler
+baseline readiness-01 r3: unknown | No evidence was provided to determine the underlying cause of the DeploymentReplicasUnavailable aler
+baseline readiness-02 r1: unknown | No evidence was provided to determine the root cause of the DeploymentReplicasUnavailable alert in t
+baseline readiness-02 r2: unknown | No evidence was provided to determine the root cause of the DeploymentReplicasUnavailable alert for 
+baseline readiness-02 r3: unknown | The evidence does not show the cause of the DeploymentReplicasUnavailable alert.
+baseline readiness-03 r1: unknown | No evidence was provided to determine the root cause of the DeploymentReplicasUnavailable alert for 
+baseline readiness-03 r2: unknown | No evidence was provided to determine the underlying cause of the DeploymentReplicasUnavailable aler
+baseline readiness-03 r3: unknown | No evidence was provided to determine the underlying cause of the DeploymentReplicasUnavailable aler

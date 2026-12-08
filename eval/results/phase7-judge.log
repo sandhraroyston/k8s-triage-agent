@@ -1,0 +1,84 @@
+agent:oom-01:r1: correct | The diagnosis correctly identifies that the worker container exceeds its 64Mi memory limit by allocating 150M,
+agent:crashloop-01:r2: correct | The diagnosis correctly identifies that the app crashes because the DATABASE_URL environment variable is missi
+baseline:config-01:r3: wrong | The diagnosis does not identify the missing ConfigMap key PAYMENT_GATEWAY_URL or any specific cause, so no fix
+agent:crashloop-01:r1: correct | The diagnosis correctly identifies that the DATABASE_URL environment variable is missing, which causes the app
+baseline:config-01:r1: wrong | The diagnosis does not identify the missing ConfigMap key PAYMENT_GATEWAY_URL, so it cannot lead to the correc
+baseline:readiness-03:r1: wrong | The diagnosis states that no evidence was provided and does not identify the readiness probe timeout or the ap
+baseline:crashloop-03:r1: wrong | The diagnosis states that the cause is unknown and does not mention the incorrect PORT value or ValueError, so
+agent:readiness-01:r1: correct | The diagnosis correctly identifies that the readiness probe is failing due to the /healthz endpoint not being 
+agent:config-01:r1: correct | The diagnosis correctly identifies that the missing ConfigMap key PAYMENT_GATEWAY_URL is preventing the contai
+agent:config-03:r2: correct | The diagnosis correctly identifies that the missing Secret 'ledger-db' is preventing the container from starti
+agent:readiness-02:r2: partly_correct | The diagnosis correctly identifies that the readiness probe is checking port 8080 and failing, but it does not
+agent:oom-03:r1: correct | The diagnosis identifies that the log-shipper container is OOMKilled because it requests 100M memory via the s
+baseline:oom-01:r3: wrong | The diagnosis does not identify the memory limit or OOMKilled status, so it does not state the actual cause or
+baseline:oom-01:r2: wrong | The diagnosis does not identify the memory limit or OOMKilled status, so it gives no actionable cause.
+baseline:crashloop-01:r2: wrong | The diagnosis states that the cause is unknown and does not mention the missing DATABASE_URL variable or KeyEr
+agent:oom-02:r2: correct | The diagnosis identifies that the resizer container allocates 10MiB buffers, causing memory usage to exceed th
+agent:oom-03:r3: correct | The diagnosis correctly identifies that the log-shipper container is OOMKilled because its memory limit is set
+baseline:config-02:r1: wrong | The diagnosis does not identify the missing ConfigMap notifications-config, so it does not enable the correct 
+agent:oom-03:r2: correct | The diagnosis identifies that the log-shipper container is OOMKilled because it tries to use 100M memory while
+baseline:readiness-03:r2: wrong | The diagnosis does not identify the readiness probe timeout or any specific cause, so it cannot lead to a fix.
+baseline:oom-02:r2: wrong | The diagnosis does not identify the memory leak, the 128Mi limit, or any specific cause, so no fix can be appl
+agent:config-02:r1: correct | The diagnosis correctly identifies that the missing ConfigMap 'notifications-config' is preventing the contain
+bestguess:readiness-01:r1: partly_correct | The diagnosis only generically states that pods are not becoming ready due to possible misconfiguration or res
+baseline:crashloop-03:r3: wrong | The diagnosis states that the cause is unknown and does not mention the incorrect PORT value or ValueError, so
+agent:config-01:r3: correct | The diagnosis correctly identifies that the missing PAYMENT_GATEWAY_URL key in the referenced ConfigMap is pre
+agent:readiness-01:r2: correct | The diagnosis correctly identifies that the readiness probe checks /healthz, which nginx does not serve (404),
+agent:oom-02:r3: correct | The diagnosis identifies that the resizer container exceeds its 128Mi memory limit due to continuous allocatio
+baseline:crashloop-02:r3: wrong | The diagnosis states that the cause is unknown and does not mention the missing config file or its path, so it
+bestguess:config-01:r1: partly_correct | The diagnosis only generically mentions a misconfiguration and possible invalid environment variable but does 
+baseline:oom-03:r1: wrong | The diagnosis does not identify that the log-shipper container is OOMKilled due to exceeding its 32Mi memory l
+agent:readiness-01:r3: correct | The diagnosis correctly identifies that the readiness probe checks /healthz, which nginx does not serve (404),
+baseline:crashloop-01:r1: wrong | The diagnosis states that the cause is unknown and does not mention the missing DATABASE_URL variable or KeyEr
+bestguess:readiness-03:r1: partly_correct | The diagnosis only restates the alert and speculates about generic causes without identifying the readiness pr
+agent:crashloop-02:r1: correct | The diagnosis identifies that the container fails because /etc/inventory/config.yaml does not exist, causing a
+agent:crashloop-01:r3: correct | The diagnosis correctly identifies that the DATABASE_URL environment variable is missing, causing a KeyError a
+agent:crashloop-03:r1: correct | The diagnosis correctly identifies that the PORT environment variable is set to 'eighty', which causes a Value
+agent:oom-01:r2: correct | The diagnosis correctly identifies that the worker container requests 150MB memory, exceeding its 64Mi limit, 
+baseline:crashloop-01:r3: wrong | The diagnosis states that the cause is unknown and does not identify the missing DATABASE_URL variable or any 
+agent:readiness-03:r1: correct | The diagnosis correctly identifies that the readiness probe timeout is set to 1 second while the app responds 
+bestguess:config-02:r1: partly_correct | The diagnosis only generically states a misconfiguration in the container spec and does not mention the missin
+agent:oom-02:r1: correct | The diagnosis identifies that the resizer container's memory usage grows due to appending 10 MiB buffers, exce
+baseline:readiness-01:r3: wrong | The diagnosis does not identify the readiness probe path or the 404 error, so it gives no actionable cause.
+baseline:config-03:r2: wrong | The diagnosis does not identify the missing Secret ledger-db or its key, so it gives no actionable cause.
+agent:oom-01:r3: correct | The diagnosis correctly identifies that the worker container's memory request (150M) exceeds its 64Mi memory l
+agent:readiness-03:r2: correct | The diagnosis correctly identifies that the readiness probe times out after 1 second because the app delays it
+baseline:readiness-02:r2: wrong | The diagnosis states that no evidence was provided and does not identify the readiness probe port mismatch or 
+agent:crashloop-03:r2: correct | The diagnosis correctly identifies that the PORT environment variable is set to the string "eighty" instead of
+baseline:config-01:r2: wrong | The diagnosis states that the cause is unknown and does not mention the missing ConfigMap key PAYMENT_GATEWAY_
+agent:config-02:r3: correct | The diagnosis correctly identifies that the missing ConfigMap 'notifications-config' is preventing the contain
+bestguess:oom-01:r1: partly_correct | The diagnosis identifies that the container is OOMKilled due to exceeding its memory limit, but does not speci
+bestguess:oom-03:r1: partly_correct | The diagnosis identifies that the log-shipper container is OOMKilled due to exceeding its memory limit, but it
+baseline:readiness-01:r2: wrong | The diagnosis does not identify the readiness probe path or the 404 error, so it provides no actionable cause.
+baseline:config-03:r3: wrong | The diagnosis does not identify the missing Secret ledger-db or its key, so it gives no actionable cause.
+agent:readiness-02:r1: correct | The diagnosis correctly identifies that the readiness probe is checking port 8080, but nginx is not listening 
+bestguess:crashloop-02:r1: partly_correct | The diagnosis only generically states an application error or misconfiguration without identifying the missing
+baseline:oom-02:r1: wrong | The diagnosis does not identify the memory leak, the 128Mi limit, or any specific cause, so no fix can be appl
+baseline:readiness-02:r1: wrong | The diagnosis does not identify the incorrect readiness probe port or nginx's listening port, so it cannot lea
+baseline:config-03:r1: wrong | The diagnosis does not identify the missing Secret ledger-db or its key, so it gives no actionable cause.
+bestguess:crashloop-03:r1: partly_correct | The diagnosis only generically states there is an application error or misconfiguration causing crashes, but d
+baseline:crashloop-03:r2: wrong | The diagnosis states that the cause is unknown and does not mention the incorrect PORT value or ValueError, so
+baseline:crashloop-02:r2: wrong | The diagnosis states that the cause is unknown and does not mention the missing config file or its path, so it
+agent:readiness-03:r3: correct | The diagnosis correctly identifies that the readiness probe timeout is set to 1 second while the app responds 
+baseline:readiness-03:r3: wrong | The diagnosis does not identify the readiness probe timeout or any specific cause, so it cannot lead to a fix.
+baseline:config-02:r3: wrong | The diagnosis does not identify the missing ConfigMap notifications-config, which is essential to apply the fi
+baseline:oom-01:r1: wrong | The diagnosis does not identify the memory limit or OOMKilled status, so it does not state the actual cause or
+bestguess:crashloop-01:r1: partly_correct | The diagnosis only generically states that the container is crashing due to an application error or misconfigu
+baseline:readiness-01:r1: wrong | The diagnosis says the cause is unknown and does not mention the readiness probe or 404 error, so it does not 
+agent:crashloop-02:r2: correct | The diagnosis correctly identifies that the app crashes because /etc/inventory/config.yaml does not exist, cau
+baseline:readiness-02:r3: wrong | The diagnosis does not identify the readiness probe port mismatch or any specific cause, so it cannot lead to 
+agent:config-02:r2: correct | The diagnosis correctly identifies that the missing ConfigMap 'notifications-config' is preventing the contain
+baseline:oom-03:r3: wrong | The diagnosis does not identify the log-shipper container's memory limit or OOMKilled status, so it provides n
+baseline:config-02:r2: wrong | The diagnosis does not identify the missing ConfigMap notifications-config, so it does not state the essential
+bestguess:readiness-02:r1: partly_correct | The diagnosis mentions failing readiness probes as a possible cause but does not specify the incorrect port (8
+bestguess:config-03:r1: partly_correct | The diagnosis only generically states a misconfiguration and possible causes but does not identify the missing
+agent:crashloop-02:r3: partly_correct | The diagnosis correctly identifies that /etc/inventory/config.yaml is missing and causes a FileNotFoundError, 
+agent:crashloop-03:r3: correct | The diagnosis correctly identifies that the PORT environment variable is set to the string 'eighty', which can
+baseline:crashloop-02:r1: wrong | The diagnosis states that the cause is unknown and does not mention the missing config file or its path, so it
+agent:config-03:r3: correct | The diagnosis correctly identifies that the missing Secret 'ledger-db' is preventing the container from starti
+agent:readiness-02:r3: correct | The diagnosis correctly identifies that the readiness probe is checking port 8080 while nginx is not serving o
+baseline:oom-03:r2: wrong | The diagnosis does not identify the log-shipper container's memory limit or OOMKilled status, so it provides n
+agent:config-01:r2: correct | The diagnosis correctly identifies that the missing PAYMENT_GATEWAY_URL key in the referenced ConfigMap is pre
+baseline:oom-02:r3: wrong | The diagnosis states that the cause is unknown and provides no information about the memory leak or the 128Mi 
+agent:config-03:r1: correct | The diagnosis correctly identifies that the missing Secret 'ledger-db' is preventing the container from starti
+bestguess:oom-02:r1: partly_correct | The diagnosis identifies that the container was OOMKilled due to exceeding its memory limit, but it does not m

@@ -1,0 +1,34 @@
+{
+  "annotations": {},
+  "endsAt": "2026-12-08T08:53:44.425Z",
+  "fingerprint": "f9daa89c0a552de6",
+  "receivers": [
+    {
+      "name": "triage-agent"
+    }
+  ],
+  "startsAt": "2026-12-08T08:49:44.425Z",
+  "status": {
+    "inhibitedBy": [],
+    "mutedBy": [],
+    "silencedBy": [
+      "9adce477-b489-4b94-810c-0d6619e3df45"
+    ],
+    "state": "suppressed"
+  },
+  "updatedAt": "2026-12-08T08:49:50.311Z",
+  "generatorURL": "http://kps-kube-prometheus-stack-prometheus.monitoring:9090/graph?g0.expr=kube_pod_container_status_waiting_reason%7Bnamespace%3D%22scenarios%22%2Creason%3D%22CreateContainerConfigError%22%7D+%3D%3D+1&g0.tab=1",
+  "labels": {
+    "alertname": "ContainerConfigError",
+    "container": "payments",
+    "endpoint": "http",
+    "instance": "10.42.0.67:8080",
+    "job": "kube-state-metrics",
+    "namespace": "scenarios",
+    "pod": "payments-7cd9b55dff-wndsk",
+    "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+    "reason": "CreateContainerConfigError",
+    "service": "kps-kube-state-metrics",
+    "uid": "e2555fae-6823-45c7-b3b7-b9c1f11f1717"
+  }
+}

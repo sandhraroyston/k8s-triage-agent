@@ -1,0 +1,12 @@
+bestguess config-01 r1: config | The container 'payments' in the 'payments-7cd9b55dff-wndsk' pod is failing to start due to a misconf
+bestguess config-02 r1: config | The container 'notifier' in pod 'notifications-74d6bd45cc-82c8r' is failing to start due to a miscon
+bestguess config-03 r1: config | The container 'ledger' in pod 'ledger-66f458c5cc-jgl4z' is failing to start due to a misconfiguratio
+bestguess crashloop-01 r1: crashloop | The container 'api' in pod 'orders-api-856b4956b4-wnqbs' is repeatedly crashing due to an applicatio
+bestguess crashloop-02 r1: crashloop | The container 'sync' in pod 'inventory-sync-6ff4f6cbcd-5gn6p' is repeatedly crashing due to an appli
+bestguess crashloop-03 r1: crashloop | The container 'api' in pod 'billing-api-5bd7c555f5-zwnb8' is repeatedly crashing due to an applicati
+bestguess oom-01 r1: oom | The worker container in the report-worker pod exceeded its memory limit, causing the Kubernetes OOM 
+bestguess oom-02 r1: oom | The container 'resizer' in the pod 'image-resizer-7f4f94c99d-5vkvj' was killed because it exceeded i
+bestguess oom-03 r1: oom | The log-shipper container in the api-gateway pod is being killed due to exceeding its memory limit, 
+bestguess readiness-01 r1: config | The deployment 'storefront' in namespace 'scenarios' likely has insufficient available replicas due 
+bestguess readiness-02 r1: config | The deployment 'catalog' in namespace 'scenarios' has replicas unavailable because the deployment's 
+bestguess readiness-03 r1: crashloop | The deployment 'search-api' in namespace 'scenarios' has fewer available replicas than desired, most

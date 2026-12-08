@@ -1,0 +1,27 @@
+{
+  "annotations": {},
+  "endsAt": "2026-12-08T09:08:14.425Z",
+  "fingerprint": "654a628b19b8b760",
+  "receivers": [
+    {
+      "name": "triage-agent"
+    }
+  ],
+  "startsAt": "2026-12-08T09:04:14.425Z",
+  "status": {
+    "inhibitedBy": [],
+    "mutedBy": [],
+    "silencedBy": [
+      "9adce477-b489-4b94-810c-0d6619e3df45"
+    ],
+    "state": "suppressed"
+  },
+  "updatedAt": "2026-12-08T09:04:20.297Z",
+  "generatorURL": "http://kps-kube-prometheus-stack-prometheus.monitoring:9090/graph?g0.expr=max+by+%28namespace%2C+deployment%29+%28kube_deployment_status_replicas_available%7Bnamespace%3D%22scenarios%22%7D%29+%3C+max+by+%28namespace%2C+deployment%29+%28kube_deployment_spec_replicas%7Bnamespace%3D%22scenarios%22%7D%29&g0.tab=1",
+  "labels": {
+    "alertname": "DeploymentReplicasUnavailable",
+    "deployment": "search-api",
+    "namespace": "scenarios",
+    "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "annotations": {},
+  "endsAt": "2026-12-08T08:35:14.425Z",
+  "fingerprint": "391e9edaccb314d2",
+  "receivers": [
+    {
+      "name": "triage-agent"
+    }
+  ],
+  "startsAt": "2026-12-08T08:31:14.425Z",
+  "status": {
+    "inhibitedBy": [],
+    "mutedBy": [],
+    "silencedBy": [
+      "9adce477-b489-4b94-810c-0d6619e3df45"
+    ],
+    "state": "suppressed"
+  },
+  "updatedAt": "2026-12-08T08:31:20.312Z",
+  "generatorURL": "http://kps-kube-prometheus-stack-prometheus.monitoring:9090/graph?g0.expr=kube_pod_container_status_last_terminated_reason%7Bnamespace%3D%22scenarios%22%2Creason%3D%22OOMKilled%22%7D+%3D%3D+1&g0.tab=1",
+  "labels": {
+    "alertname": "PodOOMKilled",
+    "container": "log-shipper",
+    "endpoint": "http",
+    "instance": "10.42.0.67:8080",
+    "job": "kube-state-metrics",
+    "namespace": "scenarios",
+    "pod": "api-gateway-67c88d79bb-qjzs9",
+    "prometheus": "monitoring/kps-kube-prometheus-stack-prometheus",
+    "reason": "OOMKilled",
+    "service": "kps-kube-state-metrics",
+    "uid": "2ba50495-4b6d-4c9f-bb58-ca823c66d3ff"
+  }
+}
