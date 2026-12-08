@@ -1,5 +1,6 @@
 # label: correct | partly_correct | wrong
-# Labelled by the user (2026-12-08), blind to the judge's labels, from handcheck.md and eval/rubric.md.
+# Labels from a second-model review (Claude), supplied by the user on 2026-12-08. Not human labels.
+labeller: "second-model review (Claude)"
 H01:
   label: partly_correct
   note: "right direction (config) but generic and hedged across equal guesses; never names Secret ledger-db"

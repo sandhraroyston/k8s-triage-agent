@@ -1,32 +1,43 @@
 {
+  "labeller": "second-model review (Claude)",
   "n": 10,
   "exact": 6,
   "binary": 7,
+  "reviewer_counts": {
+    "correct": 3,
+    "partly_correct": 4,
+    "wrong": 3
+  },
+  "judge_counts": {
+    "correct": 4,
+    "partly_correct": 4,
+    "wrong": 2
+  },
   "disagreements": [
     {
       "case": "H02",
-      "user": "wrong",
+      "reviewer": "wrong",
       "judge": "partly_correct",
       "run_id": "bestguess:oom-02:r1",
       "judge_reason": "The diagnosis identifies that the container was OOMKilled due to exceeding its memory limit, but it does not mention the steady memory growth or the specific limit of 128Mi, nor does it recognize the underlying memory leak, so it lacks essential details for the correct fix."
     },
     {
       "case": "H03",
-      "user": "partly_correct",
+      "reviewer": "partly_correct",
       "judge": "correct",
       "run_id": "agent:readiness-01:r1",
       "judge_reason": "The diagnosis correctly identifies that the readiness probe is failing due to the /healthz endpoint not being served (404), which prevents pods from becoming Ready, and cites both the 404 and readiness probe failure."
     },
     {
       "case": "H04",
-      "user": "partly_correct",
+      "reviewer": "partly_correct",
       "judge": "correct",
       "run_id": "agent:oom-02:r3",
       "judge_reason": "The diagnosis identifies that the resizer container exceeds its 128Mi memory limit due to continuous allocation (10 MiB buffers), which leads to OOMKilled, matching the key's essential elements."
     },
     {
       "case": "H07",
-      "user": "correct",
+      "reviewer": "correct",
       "judge": "partly_correct",
       "run_id": "agent:crashloop-02:r3",
       "judge_reason": "The diagnosis correctly identifies that /etc/inventory/config.yaml is missing and causes a FileNotFoundError, but it does not state that nothing is mounted there (the underlying cause), so a human would not know to check the mount."

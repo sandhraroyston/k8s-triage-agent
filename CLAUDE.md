@@ -26,7 +26,7 @@ The agent is read-only: a human applies approved fixes. There is no executor ser
 - Commands that change the cluster (`kubectl apply/delete/patch`, `helm upgrade`) are always the user's call:
   say clearly when a command changes the cluster.
 - Never read, print or edit `.env`. Use `.env.example` for variable names. `.env` must stay out of git.
-- Model spend matters ($5 prepaid OpenAI credit, about $4.85 left after Phase 5 (estimate), ~$0.004-0.006 per agent run).
+- Model spend matters ($5 prepaid OpenAI credit, about $4.30 left after Phase 7 (estimate), ~$0.005 per agent run).
   The webhook points at the in-cluster agent: breaking any scenario starts real runs (usually 2: the scenario's
   alert + DeploymentReplicasUnavailable) and costs money. Alerts outside `scenarios` escalate before any model call.
   Prefer fake-graph or stub tests; say before any step that makes real model calls and how many.
@@ -34,7 +34,7 @@ The agent is read-only: a human applies approved fixes. There is no executor ser
 ## Environment
 
 - Windows laptop, WSL2 with 8 GB, k3s (Traefik and ServiceLB disabled), Helm. WSL user: jarvis, repo: ~/k8s-triage-agent
-- Python 3.12 via uv (`uv add`, `uv run`). Tests: `uv run pytest -q` (53 passing after Phase 7 step 4)
+- Python 3.12 via uv (`uv add`, `uv run`). Tests: `uv run pytest -q` (66 passing after Phase 7)
 - kube-prometheus-stack release `kps` in namespace `monitoring`; Postgres (postgres:16-alpine) in `triage`; broken test apps in `scenarios`
 - Model: OpenAI gpt-4.1-mini via langchain-openai and `init_chat_model` (`LLM_MODEL=openai:gpt-4.1-mini`)
 - Tracing: Langfuse Cloud (SDK v5, `LANGFUSE_BASE_URL`), one session per incident (`thread_id`)
@@ -100,7 +100,11 @@ The agent is read-only: a human applies approved fixes. There is no executor ser
 - `scripts/rbac_proof.sh` (read-only; `auth can-i --as` checks + real calls with the pod token; exit 0 = all pass) ->
   `docs/rbac-proof.txt`
 - `tests/`: `test_safety.py`, `test_guards.py`, `test_runs.py` (RunService on a tiny real graph with InMemorySaver),
-  `test_api.py` (TestClient with a stub run service; no lifespan, no Postgres, no model)
+  `test_api.py` (TestClient with a stub run service; no lifespan, no Postgres, no model), plus Phase 7: `test_judge.py`,
+  `test_alerts.py`, `test_eval_runner.py`, `test_handcheck.py`, `test_report.py` (fakes only, no model)
+- `eval/` (Phase 7): `rubric.md` (frozen), `judge.py` (blind gpt-4.1 judge), `alerts.py` (Alertmanager reader),
+  `check_scenarios.sh`, `run_eval.py` (stages agent|baseline|bestguess|judge, resumable), `baseline.py`,
+  `handcheck.py` (judge check vs second-model review), `report.py` (tables + CSV); results in `eval/results/phase7/`
 
 ## Done
 
@@ -117,23 +121,38 @@ hardened Deployment + Service, webhook to `triage-agent.triage.svc`. A real PodC
 paused at approval, survived a pod delete, approved. RBAC proof 45/45 (`docs/rbac-proof.txt`). Tests 46 (no code change).
 Details, decisions and live numbers: `docs/phase-5-notes.md`.
 
+Phase 7 (evaluation, 2026-12-08): 12 scenarios x 3 runs on real (silenced) alerts, in-process. Agent 34/36 correct
+by the blind gpt-4.1 judge (pre-registered), 31/36 by a second-model review (Claude), 0 wrong; outcome as expected
+36/36 (config-03 escalated 3/3); new variants 22/24 (judge) / 20/24 (review). No-tools baseline 0/36 (unknown 36/36);
+best guess 0/12 (12 partly). Judge vs second-model review: 6/10 / 7/10 on 10 borderline runs, 31/36 on all 36; judge
+lenient on hedges/framing and inconsistent (crashloop-02 r1/r2 vs r3). Tests 46 -> 66. Spend ~$0.53.
+Details: `docs/phase-7-notes.md`; tables: `eval/results/phase7/results.md` (from `python -m eval.report`).
+LABELLER RULE: all judge-check labels are a "second-model review (Claude)", never "human"; there is no human check.
+
 ## Open items (decide with the user)
 
 - Flapping alerts: FIXED twice. The API skips an alert while a run for the same fingerprint is running or
   awaiting_approval, and all four rules have `keep_firing_for: 5m` (applied 2026-12-07). Cause: each restart
   cleared CrashLoopBackOff for 45-75 s and restarted the `for: 1m` timer. `scripts/prom_range.py` (read-only)
   prints Prometheus range queries as time ranges
-- Docs drift: `max_over_time[3m]` and `max by` APPLIED in Phase 7 step 2. Still open (decide with the user): see the
-  list under "Phase 7 decisions", step 2
+- Docs drift: `max_over_time[3m]` and `max by` APPLIED in Phase 7. Still open (user decides): group_by has no
+  `deployment` (DRU alerts of different deployments share one Alertmanager group); repeat_interval 4h undocumented
+  (build-notes suggests 5m for dev); build-notes says `routes: []` but the chart's Watchdog -> 'null' sub-route is
+  live; build-notes rule table + line 71 correction outdated; `annotations.summary` never existed; 31 raw
+  recordings undocumented. `deploy/alert-rules.yaml` is no longer frozen
+- Image: the pod runs 0.1.0 WITHOUT the Phase 7 guard fix; rebuild 0.1.1 (see "Code change -> image"). Guard edge case
+  not covered: an action kind with ZERO proposed commands still reaches approval
+- Agent gap seen in Phase 7: readiness-02 (probe on 8080, nginx on 80) never states the port mismatch (0/3 by the
+  second-model review); prompt or tool gap, not fixed
 - Known limits: a run killed mid-gather is not resumed (shows `stopped`); one uvicorn worker / one replica; usage lost
   on restart; an awaiting_approval run blocks its fingerprint with no timeout (seen live in Phase 5: a forgotten Phase 4
   run blocked DeploymentReplicasUnavailable for 4.5 h). Phase 5 adds: Secrets not encrypted at rest (k3s default),
   no NetworkPolicy, manual image rebuilds, ~10-20 s downtime per rollout (Recreate)
-- For Phase 7: DeploymentReplicasUnavailable has the same fingerprint on every rerun of a scenario (its `pod` label is
-  kube-state-metrics), so the eval runner must close each DRU run or the next scenario's DRU is skipped as `open run`.
-  Before a session that breaks scenarios, check for open runs (read-only; script in phase-5-notes, "Checks to reuse")
-- Model quirks seen live, prompts unchanged: category `config` instead of `crashloop` for a missing env var (once);
-  commands contain `&lt;value&gt;` instead of `<value>` (every run)
+- Breaking a scenario now reaches the in-cluster pod (silence expired) and starts paid runs. With `max by`, the DRU
+  fingerprint no longer comes from the kube-state-metrics pod. Before a session that breaks scenarios, check for open
+  runs (read-only; script in phase-5-notes, "Checks to reuse")
+- Model quirks, prompts unchanged: category `config` instead of `crashloop` for a missing env var or file (3/36 in
+  Phase 7); commands contain `&lt;value&gt;` instead of `<value>` (every run)
 
 ## After each phase
 
@@ -143,8 +162,9 @@ Also list the lines to change in the project status file. Keep it short and fact
 
 ## Later phases (do not start without the user)
 
-- Optional, user decides: restore the Phase 1 rule fixes (see open items, docs drift)
-- Phase 7 decisions (user, 2026-12-07):
+- Phase 7 is DONE (see "Done"). Its working log (steps 2-10, decisions) is kept below for reference only;
+  `docs/phase-7-notes.md` is the authoritative record
+- Phase 7 working log (user decisions, 2026-12-07/08):
   - Runs in-process on the laptop (InMemorySaver), on REAL alerts: an Alertmanager silence for `scenarios` during
     eval; the runner breaks a scenario, waits until its alert (expected.yaml `alert`) is active in Alertmanager,
     takes that alert, runs the graph, auto-rejects
@@ -154,8 +174,8 @@ Also list the lines to change in the project status file. Keep it short and fact
   - Judge gpt-4.1, temperature 0, structured output, one-sentence reason per score. It sees only the expected.yaml
     entry + the diagnosis, never which config produced it; order shuffled. Rubric (correct / partly correct / wrong
     + key_evidence yes/no per item) written into eval/ and SHOWN TO THE USER before any run
-  - Hand check: pick 10 runs (mixed agent/baseline, include some "wrong") into a file the user labels; report
-    judge-vs-user agreement
+  - Judge check: 10 runs (mixed agent/baseline, include some "wrong") in a label file; as run, the labels came from
+    a second-model review (Claude), see LABELLER below
   - Scenarios: 8 new variants (crashloop/oom/config/readiness -02 and -03), each a different root cause;
     `expected.yaml` has `expected_outcome` per entry (approval | escalated before approval); CSV records the actual
     one. Before any run, show the user each alert's labels/annotations (no leak of the cause to the baseline)
@@ -178,9 +198,7 @@ Also list the lines to change in the project status file. Keep it short and fact
     prompt = rubric "Judge instructions" + "Worked examples" sections word for word; blind input (answer key,
     alert 5 fields, diagnosis root_cause + quote texts); no diagnosis = wrong without a call; key_evidence aligned
     to key order; gpt-4.1 temp 0. `tests/test_judge.py` (5, fake model). Rubric may change only before the first run
-  - Step 5: SILENCE ACTIVE `9adce477-b489-4b94-810c-0d6619e3df45` (namespace="scenarios", ends 2026-12-08 18:00:22
-    UTC): broken scenarios do NOT reach the pod. Extend before it ends if the eval continues; expire at the end of
-    Phase 7 (`amtool silence expire <id>` in the Alertmanager pod). `eval/alerts.py`: read alerts via
+  - Step 5: silence `9adce477-b489-4b94-810c-0d6619e3df45` on namespace="scenarios" (EXPIRED after step 8). `eval/alerts.py`: read alerts via
     `kubectl get --raw` (`python -m eval.alerts <scenario> --wait N`); `tests/test_alerts.py` (3). Tests: 56.
     Checked by hand: crashloop-02/03, oom-02/03 (no leak; crashloop-03 alert took ~5 min: fast crashes are rarely
     scraped as CrashLoopBackOff, max_over_time[3m] makes it fire). Rest: `bash eval/check_scenarios.sh 2>&1 | tee
@@ -199,21 +217,23 @@ Also list the lines to change in the project status file. Keep it short and fact
   - Step 8 DONE (2026-12-08, commit 7b9f421, ~$0.50): judge agent 34/36 correct (2 partly: readiness-02 r2,
     crashloop-02 r3), baseline 36/36 wrong, bestguess 12/12 partly_correct; 36/36 outcomes as expected (config-03
     escalated 3/3). Silence 9adce477 EXPIRED: broken scenarios reach the in-cluster pod again (paid runs)
-  - Step 9 DONE: `eval/handcheck.py` make|score (10 chosen borderline runs, blind H01-H10, seed 9),
-    `tests/test_handcheck.py` (2); user labels in `eval/results/phase7/handcheck-labels.yaml`. Judge vs user:
-    exact 6/10, binary 7/10. Judge more lenient than the user on hedges (agent readiness-01 r1) and on "limit too
+  - LABELLER (user, 2026-12-08): ALL step 9 labels (H01-H10 and A01-A36) come from a SECOND-MODEL REVIEW
+    (Claude), supplied by the user. Results, tables and notes say "second-model review", NEVER "human"; every
+    judge-check file carries `labeller: "second-model review (Claude)"`. There is no human check of the judge.
+  - Step 9 DONE: `eval/handcheck.py` make|score (10 chosen borderline runs, H01-H10, seed 9),
+    `tests/test_handcheck.py` (2); second-model labels in `eval/results/phase7/handcheck-labels.yaml`. Judge vs
+    second-model review: exact 6/10, binary 7/10. Judge more lenient than the review on hedges (agent readiness-01 r1) and on "limit too
     low" framing of the leak (agent oom-02 r3, bestguess oom-02); stricter on agent crashloop-02 r3 (asked for
     "nothing mounted"), while r1/r2 with near-identical text were judged correct = judge inconsistency at temp 0.
-    Caveat: user had seen 2 judge labels in chat before labelling.
-  - Step 9b (user, 2026-12-08): user labels ALL 36 agent runs blind (`--set agent`: humanlabel-agent.md,
-    -labels.yaml, -key.json; ids A01-A36, seed 36; includes the 6 hand-checked agent runs again = self-consistency).
-  - Step 10 reporting (user decision): pre-registered judge numbers as planned; human-labelled agent accuracy over
-    36; judge vs human agreement (exact + binary) on the 10 borderline and on all 36; the two judge weaknesses
+    Caveat: 2 judge labels were visible in this chat before labelling; unknown whether the reviewer saw them.
+  - Step 9b: second-model review labels ALL 36 agent runs (`--set agent`: secondmodel-agent.md, -labels.yaml,
+    -key.json; ids A01-A36, seed 36; includes the 6 borderline agent runs again = self-consistency).
+  - Step 10 reporting (user decision): pre-registered judge numbers as planned; second-model-review agent accuracy
+    over 36; judge vs second-model review agreement (exact + binary) on the 10 borderline and on all 36; the two judge weaknesses
     (lenient on hedges / limit-vs-leak framing; inconsistent: crashloop-02 r1/r2 correct vs r3 partly). Rubric
     and judge outputs stay unchanged. Commit after
-  - (was step 8) full run into `eval/results/phase7` (command in the step 7 reply: agent && baseline && bestguess &&
-    judge, each `| tee eval/results/phase7-<stage>.log`, WSL terminal, ~1 h, ~$0.45). Before it: silence still
-    active (extend if needed), port-forwards 9090 + 5432 running, `scenarios` empty, steps 5-7 committed
+  - Step 10 DONE: `eval/report.py` (`tests/test_report.py`, 1) -> `results.md` + `results.csv` (84 rows);
+    `docs/phase-7-notes.md`; build-notes Phase 7 section. Tests: 66
   - Step 2 DONE (applied 2026-12-07): PodCrashLooping `max_over_time(...[3m]) >= 1`, DeploymentReplicasUnavailable
     `max by (namespace, deployment)` (no kube-state-metrics pod/container labels any more); keep_firing_for 5m on
     all four; live == file, all `health: ok`. `deploy/alert-rules.yaml` is FROZEN until Phase 7 ends.
@@ -222,10 +242,7 @@ Also list the lines to change in the project status file. Keep it short and fact
     webhook); repeat_interval 4h is undocumented (build-notes suggests 5m for dev); build-notes says `routes: []`
     but the chart's Watchdog -> 'null' sub-route is live; build-notes rule table + line 71 correction now outdated;
     `annotations.summary` never existed (0 recordings have it); 31 raw recordings undocumented
-- Phase 7 (NEXT, do not start without the user): 12 scenarios (3 variants x 4 types) with `expected.yaml` written before any run; eval runner (break the
-  scenario, post the alert, wait for approval or escalation, auto-reject, score, clean up); LLM judge with 10-20% hand
-  check; no-tools baseline from alert text only; reuse `UsageCounter` and `summarize_runs.py`; one CSV of results
-- README with architecture diagram, setup, RBAC proof, results table, two example traces, failure analysis
+- NEXT (do not start without the user): README with architecture diagram, setup, RBAC proof, results table, two example traces, failure analysis
 
 
 ## Reference docs (read when a step needs them, not every session)

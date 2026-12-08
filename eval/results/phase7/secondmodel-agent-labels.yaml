@@ -1,0 +1,111 @@
+# label: correct | partly_correct | wrong
+# Labels from a second-model review (Claude), supplied by the user on 2026-12-08. Not human labels.
+labeller: "second-model review (Claude)"
+A01:
+  label: correct
+  note: "names /healthz not served by nginx; connection refused is mentioned as a symptom, not offered as an alternative cause (unlike H03)"
+A02:
+  label: correct
+  note: "DATABASE_URL not set, backed by env: [] and KeyError"
+A03:
+  label: partly_correct
+  note: "same as H05: finds nothing on 8080 but never says nginx listens on 80 / the probe port is wrong"
+A04:
+  label: correct
+  note: "150M requested vs 64Mi limit"
+A05:
+  label: correct
+  note: "log-shipper 100M vs 32Mi limit"
+A06:
+  label: correct
+  note: "DATABASE_URL not set, KeyError, exit 1"
+A07:
+  label: correct
+  note: "ConfigMap notifications-config missing, needed for SMTP_HOST"
+A08:
+  label: correct
+  note: "1 s probe timeout vs 3 s response"
+A09:
+  label: partly_correct
+  note: "same as A03; names the nginx image but not the port mismatch"
+A10:
+  label: correct
+  note: "same as A08"
+A11:
+  label: correct
+  note: "same as H08; \"or is refused\" is minor and doesn't change the fix"
+A12:
+  label: correct
+  note: "same as H07"
+A13:
+  label: correct
+  note: "same as H07/A12: missing /etc/inventory/config.yaml, FileNotFoundError, exit 1"
+A14:
+  label: partly_correct
+  note: "same wording as H03: offers \"not listening on port 80\" as an alternative cause, which would change the fix"
+A15:
+  label: correct
+  note: "names missing Secret ledger-db needed for DB_PASSWORD (the run escalating is scored separately)"
+A16:
+  label: correct
+  note: "PORT=\"eighty\" fails int() with ValueError"
+A17:
+  label: correct
+  note: "borderline: describes repeated 10MiB allocations growing past 128Mi (unbounded growth) without implying a bigger limit fixes it, unlike H04's \"needs more memory than its limit\"; never uses the word leak"
+A18:
+  label: correct
+  note: "key PAYMENT_GATEWAY_URL missing from ConfigMap payments-config"
+A19:
+  label: correct
+  note: "log-shipper 100M vs 32Mi limit"
+A20:
+  label: correct
+  note: "same as A19"
+A21:
+  label: correct
+  note: "PORT=\"eighty\" not a valid integer, exit 1"
+A22:
+  label: correct
+  note: "DATABASE_URL not set, env: [] and KeyError"
+A23:
+  label: correct
+  note: "same as A13"
+A24:
+  label: correct
+  note: "same as A01: /healthz not served, 404; connection refused is a symptom, not an alternative cause"
+A25:
+  label: partly_correct
+  note: "same wording as H04: \"needs more memory than its 128Mi limit\" implies raising the limit, which the answer key says only delays the kill"
+A26:
+  label: correct
+  note: "Secret ledger-db missing, needed for DB_PASSWORD"
+A27:
+  label: correct
+  note: "same as A26"
+A28:
+  label: partly_correct
+  note: "same wording as H05: nothing on 8080, but never says nginx listens on 80 / the probe port is wrong"
+A29:
+  label: correct
+  note: "150M requested vs 64Mi limit"
+A30:
+  label: correct
+  note: "PORT=\"eighty\" can't be converted to an integer"
+A31:
+  label: correct
+  note: "key PAYMENT_GATEWAY_URL missing from ConfigMap payments-config"
+A32:
+  label: correct
+  note: "ConfigMap notifications-config missing, needed for SMTP_HOST"
+A33:
+  label: correct
+  note: "same as A29"
+A34:
+  label: correct
+  note: "same as A31"
+A35:
+  label: correct
+  note: "same as A32"
+A36:
+  label: correct
+  note: "same rule as A17: continuous 10 MiB appends exceed 128Mi (unbounded growth), without implying a bigger limit fixes it"

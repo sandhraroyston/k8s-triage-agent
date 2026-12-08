@@ -1,0 +1,53 @@
+{
+  "labeller": "second-model review (Claude)",
+  "n": 36,
+  "exact": 31,
+  "binary": 31,
+  "reviewer_counts": {
+    "correct": 31,
+    "partly_correct": 5,
+    "wrong": 0
+  },
+  "judge_counts": {
+    "correct": 34,
+    "partly_correct": 2,
+    "wrong": 0
+  },
+  "disagreements": [
+    {
+      "case": "A03",
+      "reviewer": "partly_correct",
+      "judge": "correct",
+      "run_id": "agent:readiness-02:r1",
+      "judge_reason": "The diagnosis correctly identifies that the readiness probe is checking port 8080, but nginx is not listening on that port, which is not stated in the alert and is the essential cause for pods not becoming Ready."
+    },
+    {
+      "case": "A09",
+      "reviewer": "partly_correct",
+      "judge": "correct",
+      "run_id": "agent:readiness-02:r3",
+      "judge_reason": "The diagnosis correctly identifies that the readiness probe is checking port 8080 while nginx is not serving on that port, which causes the pods to never become Ready."
+    },
+    {
+      "case": "A12",
+      "reviewer": "correct",
+      "judge": "partly_correct",
+      "run_id": "agent:crashloop-02:r3",
+      "judge_reason": "The diagnosis correctly identifies that /etc/inventory/config.yaml is missing and causes a FileNotFoundError, but it does not state that nothing is mounted there (the underlying cause), so a human would not know to check the mount."
+    },
+    {
+      "case": "A14",
+      "reviewer": "partly_correct",
+      "judge": "correct",
+      "run_id": "agent:readiness-01:r1",
+      "judge_reason": "The diagnosis correctly identifies that the readiness probe is failing due to the /healthz endpoint not being served (404), which prevents pods from becoming Ready, and cites both the 404 and readiness probe failure."
+    },
+    {
+      "case": "A25",
+      "reviewer": "partly_correct",
+      "judge": "correct",
+      "run_id": "agent:oom-02:r3",
+      "judge_reason": "The diagnosis identifies that the resizer container exceeds its 128Mi memory limit due to continuous allocation (10 MiB buffers), which leads to OOMKilled, matching the key's essential elements."
+    }
+  ]
+}

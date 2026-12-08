@@ -1,7 +1,9 @@
-# Hand check: label each case with the rules in eval/rubric.md
+# Judge check: label each case with the rules in eval/rubric.md
 
-Each case shows exactly what the judge saw. Write your label (correct | partly_correct | wrong)
-into humanlabel-agent-labels.yaml, with a short note. Do not open humanlabel-agent-key.json until you are done.
+labeller: second-model review (Claude)
+
+Each case shows exactly what the judge saw. Write the label (correct | partly_correct | wrong)
+into secondmodel-agent-labels.yaml, with a short note. Do not open secondmodel-agent-key.json until you are done.
 
 ## A01
 

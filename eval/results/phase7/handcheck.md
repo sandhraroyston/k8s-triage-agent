@@ -1,6 +1,8 @@
-# Hand check: label each case with the rules in eval/rubric.md
+# Judge check: label each case with the rules in eval/rubric.md
 
-Each case shows exactly what the judge saw. Write your label (correct | partly_correct | wrong)
+labeller: second-model review (Claude)
+
+Each case shows exactly what the judge saw. Write the label (correct | partly_correct | wrong)
 into handcheck-labels.yaml, with a short note. Do not open handcheck-key.json until you are done.
 
 ## H01
