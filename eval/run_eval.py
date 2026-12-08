@@ -64,6 +64,21 @@ def git_commit() -> str:
     return r.stdout.strip() or "unknown"
 
 
+# Code that decides a run's result; eval/results is output, not code
+CODE_PATHS = ["agent", "api", "eval", "scenarios", "pyproject.toml", "uv.lock", ":(exclude)eval/results"]
+
+
+def git_dirty() -> list[str]:
+    """Uncommitted changes in the code paths: a commit id alone does not say what ran if this is not empty."""
+    r = subprocess.run(["git", "status", "--porcelain", "--", *CODE_PATHS], capture_output=True, text=True, cwd=ROOT)
+    return [line[3:] for line in r.stdout.splitlines() if line.strip()]
+
+
+def code_version() -> dict:
+    """Recorded with every run and every stage, so each result can be tied to the exact code."""
+    return {"git": git_commit(), "git_dirty": git_dirty()}
+
+
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -110,6 +125,7 @@ def make_record(*, config: str, scenario: str, repeat: int, expected: dict, aler
         "model_calls": usage.get("model_calls"), "input_tokens": usage.get("input_tokens"),
         "output_tokens": usage.get("output_tokens"), "cost_usd": usage.get("cost_usd"),
         "error": error, "finished_at": iso(utc_now()),
+        **code_version(),
     }
     row.update(extra or {})
     return row
@@ -194,7 +210,7 @@ def stage_agent(out: Path, scenarios: list[str], repeats: int, alert_wait: int, 
     if problems:
         sys.exit("ABORT:\n  " + "\n  ".join(problems))
     graph = build_graph()                       # InMemorySaver: eval runs never touch the API's Postgres threads
-    append_jsonl(out / "meta.jsonl", {"stage": "agent", "started": iso(utc_now()), "git": git_commit(),
+    append_jsonl(out / "meta.jsonl", {"stage": "agent", "started": iso(utc_now()), **code_version(),
                                       "scenarios": scenarios, "repeats": repeats, "silence": silence_ids()})
     for scenario in scenarios:
         todo = [r for r in range(1, repeats + 1) if ("agent", scenario, r) not in done_keys(out)]
@@ -247,7 +263,7 @@ def stage_baseline(out: Path, best_guess: bool, repeats: int) -> None:
     alerts = sorted((out / "alerts").glob("*.json"))
     if not alerts:
         sys.exit("ABORT: no saved alerts; run the agent stage first (the baselines use the same alerts)")
-    append_jsonl(out / "meta.jsonl", {"stage": config_name, "started": iso(utc_now()), "git": git_commit(),
+    append_jsonl(out / "meta.jsonl", {"stage": config_name, "started": iso(utc_now()), **code_version(),
                                       "repeats": repeats})
     for path in alerts:
         scenario, alert = path.stem, json.loads(path.read_text())
@@ -279,7 +295,7 @@ def stage_judge(out: Path, seed: int | None) -> None:
     judged = {j["run_id"] for j in read_jsonl(out / "judgments.jsonl")}
     todo = [r for r in runs if r["run_id"] not in judged]
     seed = seed if seed is not None else random.randrange(1_000_000)
-    append_jsonl(out / "meta.jsonl", {"stage": "judge", "started": iso(utc_now()), "git": git_commit(),
+    append_jsonl(out / "meta.jsonl", {"stage": "judge", "started": iso(utc_now()), **code_version(),
                                       "seed": seed, "todo": len(todo)})
     for r in shuffled(todo, seed):
         usage = UsageCounter()

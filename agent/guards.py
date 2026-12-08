@@ -13,6 +13,9 @@ _BLOCKED = re.compile(
     r"\b(delete|drain|cordon|exec|cp|port-forward|proxy|secrets?)\b|--all-namespaces|\s-A\b",
     re.IGNORECASE,
 )
+# Why a fix the model proposed was turned into "none" (stored in guard_notes, shown in the escalation reason)
+ALL_BLOCKED = "all proposed commands blocked by the sanitizer"
+NONE_PROPOSED = "no runnable command proposed"
 
 
 def should_run_tools(requested: int, used: int, max_calls: int) -> bool:
@@ -68,10 +71,11 @@ def sanitize_action(action: dict, allowed_namespaces: set[str]) -> dict:
     action["commands"] = kept
     if dropped:
         action["dropped_commands"] = dropped
-    # A fix whose every command was unsafe leaves nothing for a human to run: treat it as
-    # no fix, so the run escalates instead of asking for approval of an empty command list.
-    if action.get("kind") != "none" and dropped and not kept:
-        notes.append("every proposed command was dropped as unsafe")
+    # A fix with no command left leaves nothing for a human to run: treat it as no fix, so the
+    # run escalates instead of asking for approval of an empty command list. Two causes, kept
+    # apart: every proposed command was unsafe, or the model proposed none at all.
+    if action.get("kind") != "none" and not kept:
+        notes.append(ALL_BLOCKED if dropped else NONE_PROPOSED)
         action["kind"] = "none"
     if notes:
         action["guard_notes"] = notes
@@ -94,7 +98,9 @@ def escalation_reason(
     if diagnosis.get("category") == "unknown":
         return "root cause unknown"
     if not action or action.get("kind") == "none":
-        return "no safe fix to propose"
+        notes = action.get("guard_notes") if action else None
+        # The model choosing kind "none" itself keeps the plain reason (as in the Phase 7 runs)
+        return "no safe fix to propose" + (f": {'; '.join(notes)}" if notes else "")
     if diagnosis.get("confidence", 0) < min_confidence:
         return f"confidence {diagnosis.get('confidence')} is below {min_confidence}"
     grounding = state.get("grounding") or 0.0

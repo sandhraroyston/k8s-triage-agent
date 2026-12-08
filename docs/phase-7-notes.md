@@ -135,6 +135,20 @@ Full tables: `eval/results/phase7/results.md`; one row per run: `eval/results/ph
 - **In-process, not the pod:** the pod ran image 0.1.0 without the step 3 guard fix during
   Phase 7; rebuilt and rolled out as 0.1.1 on 2026-12-08, after the eval.
 
+## Code version of the eval (added 2026-12-08, after the eval)
+
+- The eval ran in-process on the laptop at commit `585033d` (includes the guard fix from `5a71912`). Image 0.1.1 was
+  built from the same code; no container image was used during the eval.
+- Evidence: `meta.jsonl` records `git: 585033d` for all four stages (agent 08:25:52Z to judge 09:07:50Z). `585033d`
+  was committed on 2026-12-07 23:15 +04:00; the next commit, `7b9f421` (2026-12-08 13:32 +04:00, after the run),
+  changed no file in `agent/`, `api/`, `eval/` (outside `eval/results`), `scenarios/`, `pyproject.toml` or `uv.lock`.
+  The runner did not record uncommitted changes at the time; it now records `git` and `git_dirty` with every run and
+  every stage.
+- Runs that reached approval with zero commands: **0** of 33 (the only runs with an empty command list are config-03
+  r1-r3, which escalated because the model chose kind `none`). So no Phase 7 outcome would change under the later
+  guard change (image 0.1.2: a fix kind with no runnable command now escalates as "no runnable command proposed").
+  Nothing was re-run or re-judged.
+
 ## Test results
 
 Tests: 46 (end of Phase 5) -> **66** (guards +2, judge +5, alerts +3, eval runner +7, judge check +2, report +1).

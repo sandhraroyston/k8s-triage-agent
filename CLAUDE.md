@@ -34,12 +34,13 @@ The agent is read-only: a human applies approved fixes. There is no executor ser
 ## Environment
 
 - Windows laptop, WSL2 with 8 GB, k3s (Traefik and ServiceLB disabled), Helm. WSL user: jarvis, repo: ~/k8s-triage-agent
-- Python 3.12 via uv (`uv add`, `uv run`). Tests: `uv run pytest -q` (66 passing after Phase 7)
+- Python 3.12 via uv (`uv add`, `uv run`). Tests: `uv run pytest -q` (70 passing: 66 after Phase 7, +4 for the 0.1.2 changes)
 - kube-prometheus-stack release `kps` in namespace `monitoring`; Postgres (postgres:16-alpine) in `triage`; broken test apps in `scenarios`
 - Model: OpenAI gpt-4.1-mini via langchain-openai and `init_chat_model` (`LLM_MODEL=openai:gpt-4.1-mini`)
 - Tracing: Langfuse Cloud (SDK v5, `LANGFUSE_BASE_URL`), one session per incident (`thread_id`)
-- In-cluster agent (Phase 5): Deployment + Service `triage-agent` in `triage`, image `triage-agent:0.1.1`
-  (0.1.0 + the Phase 7 guard fix, rolled out 2026-12-08; 0.1.0 kept in k3s for rollback)
+- In-cluster agent (Phase 5): Deployment + Service `triage-agent` in `triage`, image `triage-agent:0.1.2`
+  (0.1.1 = 0.1.0 + the Phase 7 guard fix; 0.1.2 = 0.1.1 + "no runnable command" escalation with two reasons +
+  declared container ports in describe_pod; both rolled out 2026-12-08; 0.1.0 and 0.1.1 kept in k3s for rollback)
   (imported into k3s, `imagePullPolicy: Never`), Secret `triage-agent` (never in git), ServiceAccount `triage-agent`
   (read-only Role in `scenarios`). Alertmanager webhook: `http://triage-agent.triage.svc:8080/alerts`
   - Approve/reject: `kubectl -n triage port-forward svc/triage-agent 18080:8080` (WSL terminal; it dies when the pod
@@ -148,10 +149,16 @@ known limits. Every number comes from `results.md` / `phase-7-notes.md` / `runs.
   recordings undocumented. `deploy/alert-rules.yaml` is no longer frozen
 - Image: DONE 2026-12-08, the pod runs 0.1.1 with the Phase 7 guard fix (built, imported, `kubectl diff` = image
   line only, rolled out; pod Ready, guard line present in /app). The fix was never triggered in the eval (unit tests
-  only). Still open, user decides: guard edge case
-  not covered: an action kind with ZERO proposed commands still reaches approval
+  only). Guard edge case FIXED (2026-12-08, live in image 0.1.2): any fix kind with no command left escalates;
+  reasons "no safe fix to propose: all proposed commands blocked by the sanitizer" / "...: no runnable command
+  proposed"; the model choosing kind none keeps the plain "no safe fix to propose". 0 Phase 7 runs affected
 - Agent gap seen in Phase 7: readiness-02 (probe on 8080, nginx on 80) never states the port mismatch (0/3 by the
-  second-model review); prompt or tool gap, not fixed
+  second-model review). Two causes: describe_pod showed no container ports, and the agent did not infer nginx's
+  default port. Tool gap FIXED (describe_pod lists declared ports, live in image 0.1.2); readiness-02 declares
+  none, so it would not change. Prompt and scenario deliberately NOT changed; no re-run (user decision). Future
+  work: Service ports/targetPort in a tool, needs a new Role rule (services get/list) + RBAC proof re-run
+- Eval code version: Phase 7 ran in-process at commit 585033d (meta.jsonl; no code change before 7b9f421).
+  `eval/run_eval.py` now records `git` + `git_dirty` per run and per stage
 - Known limits: a run killed mid-gather is not resumed (shows `stopped`); one uvicorn worker / one replica; usage lost
   on restart; an awaiting_approval run blocks its fingerprint with no timeout (seen live in Phase 5: a forgotten Phase 4
   run blocked DeploymentReplicasUnavailable for 4.5 h). Phase 5 adds: Secrets not encrypted at rest (k3s default),

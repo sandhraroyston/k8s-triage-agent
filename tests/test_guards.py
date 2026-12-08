@@ -1,4 +1,5 @@
-from agent.guards import escalation_reason, grounding_score, sanitize_action, should_run_tools
+from agent.guards import (ALL_BLOCKED, NONE_PROPOSED, escalation_reason, grounding_score, sanitize_action,
+                          should_run_tools)
 
 ALLOWED = {"scenarios"}
 
@@ -84,9 +85,31 @@ def test_sanitize_all_commands_dropped_means_no_fix():
     assert out["kind"] == "none"
     assert out["commands"] == []
     assert len(out["dropped_commands"]) == 2
-    assert "every proposed command was dropped as unsafe" in out["guard_notes"]
+    assert out["guard_notes"] == [ALL_BLOCKED]
     state = {"diagnosis": {"category": "config", "confidence": 0.9}, "action": out, "grounding": 1.0}
-    assert "no safe fix" in escalation_reason(state, 0.6, 0.5)   # escalates, never reaches approval
+    # escalates, never reaches approval, and says why
+    assert escalation_reason(state, 0.6, 0.5) == f"no safe fix to propose: {ALL_BLOCKED}"
+
+
+def test_sanitize_no_command_proposed_means_no_fix():
+    # a fix kind with an empty command list: nothing was dropped, but nothing is left to run either
+    for commands in ([], None):
+        action = {"kind": "fix_probe", "namespace": "scenarios", "deployment": "catalog", "commands": commands}
+        out = sanitize_action(action, ALLOWED)
+        assert out["kind"] == "none"
+        assert out["commands"] == []
+        assert "dropped_commands" not in out
+        assert out["guard_notes"] == [NONE_PROPOSED]
+        state = {"diagnosis": {"category": "readiness", "confidence": 0.9}, "action": out, "grounding": 1.0}
+        assert escalation_reason(state, 0.6, 0.5) == f"no safe fix to propose: {NONE_PROPOSED}"
+
+
+def test_model_choosing_none_keeps_plain_reason():
+    # config-03 in Phase 7: the model itself proposed kind "none" with no commands
+    out = sanitize_action({"kind": "none", "namespace": "scenarios", "deployment": "ledger", "commands": []}, ALLOWED)
+    assert "guard_notes" not in out
+    state = {"diagnosis": {"category": "config", "confidence": 0.95}, "action": out, "grounding": 1.0}
+    assert escalation_reason(state, 0.6, 0.5) == "no safe fix to propose"
 
 
 def test_sanitize_keeps_kind_when_one_command_survives():
@@ -97,3 +120,5 @@ def test_sanitize_keeps_kind_when_one_command_survives():
     assert out["kind"] == "fix_env_var"
     assert out["commands"] == [action["commands"][1]]
     assert "guard_notes" not in out
+    state = {"diagnosis": {"category": "config", "confidence": 0.9}, "action": out, "grounding": 1.0}
+    assert escalation_reason(state, 0.6, 0.5) is None   # one kept command: still reaches approval

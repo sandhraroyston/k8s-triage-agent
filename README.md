@@ -29,6 +29,7 @@ Stack: Python 3.12, LangGraph, gpt-4.1-mini (agent) and gpt-4.1 (judge) via lang
 - [Example traces](#example-traces)
 - [Setup](#setup)
 - [Known limits](#known-limits)
+- [Future work](#future-work)
 - [Repository layout](#repository-layout)
 
 ## Architecture
@@ -109,7 +110,7 @@ Every check that decides whether a human sees a fix is plain code in `agent/guar
 | The model's category is `unknown`, or no diagnosis was produced | Nothing to act on |
 | Confidence < 0.6 | The model itself is unsure |
 | Grounding < 0.5 (under half of the quotes are found in tool output) | Catches invented evidence |
-| The action is `none`: the model proposes no fix, or every proposed command is dropped by the sanitizer | Commands must start with `kubectl`, name the alert's namespace, and contain no `delete`, `drain`, `exec`, `port-forward`, `secrets`, `--all-namespaces`, pipes, `;`, `&&` or `$(...)`. Either way the run escalates as "no safe fix" |
+| No runnable command is left | Commands must start with `kubectl`, name the alert's namespace, and contain no `delete`, `drain`, `exec`, `port-forward`, `secrets`, `--all-namespaces`, pipes, `;`, `&&` or `$(...)`. The escalation reason says which case applied: the model chose kind `none` itself (`no safe fix to propose`), every proposed command was blocked (`…: all proposed commands blocked by the sanitizer`), or the model named a fix but gave no command (`…: no runnable command proposed`) |
 | The human rejects the fix | The rejection and its comment are kept in the run |
 
 Defence in depth: even if a guard had a bug, the agent's ServiceAccount cannot write anything (see
@@ -165,7 +166,7 @@ Per scenario and per run: [`eval/results/phase7/results.md`](eval/results/phase7
 
 | Scenario | What the agent said | What it missed | Judge | Review |
 |---|---|---|---|---|
-| readiness-02 (probe on 8080, nginx listens on 80) | "nothing listens on 8080" | That the probe port is wrong (the fix is the probe, not the app). A prompt or tool gap, not fixed | 2/3 | 0/3 |
+| readiness-02 (probe on 8080, nginx listens on 80) | "nothing listens on 8080" | That the probe port is wrong (the fix is the probe, not the app). Two causes: `describe_pod` did not show container ports at all, and the agent did not infer nginx's default port 80 from the image, which an experienced engineer would. The tool gap was fixed after the eval (`describe_pod` now lists declared ports; this Deployment declares none). The prompt and the scenario were deliberately not changed, and the eval was not re-run | 2/3 | 0/3 |
 | oom-02 (memory leak) r3 | the container "needs more memory than its 128Mi limit" | A leak: raising the limit only delays the next kill | correct | partly |
 | readiness-01 r1 | "/healthz not served **or** not listening on port 80" | A hedge whose alternative changes the fix | correct | partly |
 | crashloop-02 r3 | the app reads a config file that does not exist | Judged partly_correct, while r1 and r2 with almost the same text were judged correct | partly | correct |
@@ -176,7 +177,9 @@ Other findings:
   with the right diagnosis. In all 3 runs the model itself proposed `kind: none` with no commands, so the guard's
   "no safe fix" rule escalated it. A guard gap found while building the eval was fixed first (if every proposed
   command was dropped as unsafe, the old guard still asked for approval of an empty command list), but no eval run
-  ever had a command dropped, so that fix was not exercised: it is covered by unit tests only.
+  ever had a command dropped, so that fix was not exercised: it is covered by unit tests only. After the eval the
+  guard was extended to a fix kind with no command at all; 0 of the 33 runs that reached approval had zero commands,
+  so no Phase 7 outcome would change. The eval ran in-process at commit `585033d`.
 - **Category quirk.** 3/36 crashloop runs (a missing env var or file) were filed as `config`. The root cause was right
   each time, so only the category accuracy suffers (33/36).
 - **The judge is lenient and inconsistent.** In 4 of the 5 disagreements with the second-model review, the judge was
@@ -314,7 +317,7 @@ Python 3.12 via [uv](https://docs.astral.sh/uv/). Every step below that changes 
 
 ```bash
 uv sync
-uv run pytest -q          # 66 passed
+uv run pytest -q          # 70 passed
 ```
 
 ### 1. Cluster and monitoring (cluster)
@@ -345,8 +348,8 @@ uv run python scripts/load_runbooks.py        # runbooks/ -> Postgres full-text 
 
 ```bash
 sudo systemctl start docker                   # Docker is only needed to build; the user is not in the docker group
-sudo docker build -t triage-agent:0.1.1 .   # the tag must match deploy/agent.yaml
-sudo docker save --platform linux/amd64 triage-agent:0.1.1 | sudo k3s ctr images import -
+sudo docker build -t triage-agent:0.1.2 .   # the tag must match deploy/agent.yaml
+sudo docker save --platform linux/amd64 triage-agent:0.1.2 | sudo k3s ctr images import -
 sudo systemctl stop docker.socket docker
 kubectl apply -f deploy/agent-rbac.yaml
 # Secret triage-agent: OPENAI_API_KEY, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, APPROVAL_TOKEN, DATABASE_URL
@@ -409,6 +412,14 @@ uv run python -m eval.report --out eval/results/<name>               # free: tab
   image builds are manual (no registry, no CI).
 - **Model quirk.** When a proposed command needs a placeholder, the model writes `&lt;value&gt;` instead of `<value>`.
 
+## Future work
+
+- **Show Service ports and `targetPort` in a tool**, so a port mismatch is visible even when the container declares
+  no ports. This needs a new Role rule (`services` get/list in `scenarios`) and a re-run of the RBAC proof.
+- **Measure the `describe_pod` ports change** on a new scenario that declares its port, reported separately from the
+  Phase 7 numbers.
+- **A human check of the judge**, starting with the 5 runs where the judge and the second-model review disagree.
+
 ## Repository layout
 
 | Path | What it holds |
@@ -421,5 +432,5 @@ uv run python -m eval.report --out eval/results/<name>               # free: tab
 | `eval/` | Rubric, judge, runner, baselines, judge check, report; results in `eval/results/phase7/` |
 | `scripts/` | Run the agent on a recorded alert, RBAC proof, Prometheus range queries, runbook loader |
 | `recordings/` | Real Alertmanager payloads used during development |
-| `tests/` | 66 tests, all with fakes or stubs (no model, no cluster) |
+| `tests/` | 70 tests, all with fakes or stubs (no model, no cluster) |
 | `docs/` | Build notes and per-phase notes (decisions, problems, live results) |

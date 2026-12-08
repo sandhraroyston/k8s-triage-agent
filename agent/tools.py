@@ -67,6 +67,13 @@ def _probe(pr):
     return d
 
 
+def _ports(c) -> list[dict]:
+    """Ports the container declares in its spec. An app can listen on a port it does not
+    declare, so an empty list means "none declared", not "listens on nothing"."""
+    return [{"name": p.name, "container_port": p.container_port, "protocol": p.protocol}
+            for p in (c.ports or [])]
+
+
 def _env(e):
     vf = e.value_from
     if vf:
@@ -160,8 +167,9 @@ def list_pods(namespace: str, deployment: str) -> str:
 def describe_pod(namespace: str, pod: str) -> str:
     """Summarise one pod: phase and conditions, and for each container its image, command,
     current state, last termination (reason and exit code), restart count, readiness,
-    resource requests and limits, readiness and liveness probes, and where its environment
-    variables come from (literal values, ConfigMap keys, Secret keys)."""
+    declared container ports (an empty list means none are declared, not that nothing
+    listens), resource requests and limits, readiness and liveness probes, and where its
+    environment variables come from (literal values, ConfigMap keys, Secret keys)."""
     if err := _check_namespace(namespace):
         return err
     try:
@@ -189,6 +197,7 @@ def describe_pod(namespace: str, pod: str) -> str:
             "last_state": _state(s.last_state) if s else None,
             "restart_count": s.restart_count if s else 0,
             "ready": bool(s and s.ready),
+            "ports": _ports(c),
             "requests": res.requests if res else None,
             "limits": res.limits if res else None,
             "readiness_probe": _probe(c.readiness_probe),

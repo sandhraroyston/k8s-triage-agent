@@ -101,6 +101,14 @@ def test_run_agent_once_auto_rejects_and_records(monkeypatch):
     assert row["alert_seen"] == alert_summary(ALERT) and row["time_to_diagnosis_s"] is not None
 
 
+def test_every_record_carries_the_code_version(monkeypatch):
+    monkeypatch.setattr(run_eval, "git_commit", lambda: "abc1234")
+    monkeypatch.setattr(run_eval, "git_dirty", lambda: ["agent/guards.py"])
+    row = run_eval.make_record(config="baseline", scenario="crashloop-03", repeat=1, expected=EXPECTED,
+                               alert=ALERT, thread_id="", diagnosis=DIAG)
+    assert row["git"] == "abc1234" and row["git_dirty"] == ["agent/guards.py"]
+
+
 def test_run_agent_once_escalation_matches_expected_escalated(monkeypatch):
     monkeypatch.setattr(agent.tracing, "trace_attributes", lambda *a, **k: contextlib.nullcontext())
     expected = {**EXPECTED, "expected_outcome": "escalated"}          # config-03 style
