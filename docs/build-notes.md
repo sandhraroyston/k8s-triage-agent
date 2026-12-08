@@ -67,14 +67,13 @@ Posts alerts to the API, including when they clear
 During development the URL is the WSL IP; in Phase 5 it becomes http://triage-agent.triage.svc:8080/alerts
 deploy/alert-rules.yaml: the four alerts
 The file is a PrometheusRule, a custom Kubernetes resource the operator watches and loads into Prometheus. The operator only picks up rules labelled release: kps, so that label is required.
-Each rule has three parts: expr (a PromQL condition that is true while the problem exists), for (how long it must stay true before firing, so short blips are ignored), and keep_firing_for: 5m (added in Phase 4: how long it keeps firing after the condition clears, so a brief gap doesn't resolve and re-fire it). All four are filtered to namespace="scenarios", so only test workloads can trigger them.
-Correction (checked 2026-12-07 against deploy/alert-rules.yaml and the live PrometheusRule): annotations.summary, the max_over_time PodCrashLooping rule and the max by DeploymentReplicasUnavailable rule described in Phase 1 were never in the applied file. The table shows the rules as they really run.
+Each rule has three parts: expr (a PromQL condition that is true while the problem exists), for (how long it must stay true before firing, so short blips are ignored), and annotations.summary (a readable sentence the agent receives). All four are filtered to namespace="scenarios", so only test workloads can trigger them.
 Alert
 Condition (kube-state-metrics metric)
 Fires when
 PodCrashLooping
-kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"} == 1
-A container waits in CrashLoopBackOff for 1 minute; keeps firing for 5 minutes after it clears
+max_over_time(kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"}[3m]) >= 1
+A container waits in CrashLoopBackOff for 1 minute
 PodOOMKilled
 kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1
 The container's last exit was an out-of-memory kill (30 s)
@@ -82,7 +81,7 @@ ContainerConfigError
 kube_pod_container_status_waiting_reason{reason="CreateContainerConfigError"} == 1
 Kubernetes can't create the container because its config is broken (30 s)
 DeploymentReplicasUnavailable
-kube_deployment_status_replicas_available < kube_deployment_spec_replicas
+max by (namespace, deployment) (kube_deployment_status_replicas_available) < max by (namespace, deployment) (kube_deployment_spec_replicas)
 Fewer ready pods than desired for 2 minutes
 scenarios/: four workloads broken on purpose
 Each scenario is a realistic Deployment with one planted fault, kept as a flat file.
@@ -158,13 +157,13 @@ Wrong port in the URL (9093 is Alertmanager's own)
 http://<WSL IP>:8080/alerts
 DeploymentReplicasUnavailable carried pod=kps-kube-state-metrics-...
 Deployment metrics have no pod of their own, so Prometheus attached the exporter's pod
-Planned: max by (namespace, deployment) (...) in the rule. Not in the applied rule (checked 2026-12-07)
+max by (namespace, deployment) (...) in the rule
 PodCrashLooping didn't fire for crashloop-01
 Each restart briefly sets the container to Running, resetting the rule's 1-minute for: timer
-Planned: max_over_time(...[3m]) >= 1, but never applied. It fired once the back-off grew past 1 minute, then flapped in Phase 4; fixed with keep_firing_for: 5m (see Phase 4)
+max_over_time(...[3m]) >= 1
 Different deployments' alerts batched together
 With no pod label, all deployment alerts shared one Alertmanager group
-Planned: group_by: [alertname, namespace, pod, deployment]. deploy/kps-values.yaml has [alertname, namespace, pod] (checked 2026-12-07)
+group_by: [alertname, namespace, pod, deployment]
 One root cause fires several alerts: the OOM scenario fires PodOOMKilled, then PodCrashLooping, then DeploymentReplicasUnavailable. Every scenario where pods aren't Ready also fires DeploymentReplicasUnavailable after about 2 minutes.
 Final recordings: oom-01, oom-01-crashloop, oom-01-deployment, crashloop-01, config-01, readiness-01 and resolved-example.
 Hand-off to Phase 2
@@ -192,7 +191,7 @@ Runs every tool against one scenario
 tests/test_safety.py
 7 tests for redaction and clipping
 Postgres, config and safety
-Postgres runs as a single pod in triage with a 1Gi local-path volume, strategy: Recreate (never two pods on one disk), a 256Mi limit and a pg_isready readiness probe. It holds the runbooks now, and the agent's run state in Phase 4 (LangGraph's checkpoint tables; the approval decision lives in that state, so there is no approvals table). During development, Prometheus and Postgres are reached through kubectl port-forward on 9090 and 5432.
+Postgres runs as a single pod in triage with a 1Gi local-path volume, strategy: Recreate (never two pods on one disk), a 256Mi limit and a pg_isready readiness probe. It holds the runbooks now, and the agent's run state and approvals in Phase 4. During development, Prometheus and Postgres are reached through kubectl port-forward on 9090 and 5432.
 Config: every URL and limit is read from the environment, so the same code runs on the laptop (from .env) and later in the cluster (from a Secret). .env holds passwords and stays out of git; .env.example documents the settings.
 Safety: every tool's output passes through safe() before the model sees it.
 • redact() hides secret-looking KEY=value pairs, Authorization headers, passwords inside URLs, and JWTs. Logs and environment variables often contain secrets, and everything the model sees also ends up in Langfuse.
@@ -567,7 +566,7 @@ Results
 Tests: 15 -> 46 passing, about 3 s, no model calls.
 Live runs from crashloop-01: approve (200, then 409 on a second approve), reject (escalated with the reason), and the restart test: a run paused at approval, uvicorn stopped and started as a new process (PID 751601 -> 772647), the run still awaiting_approval, approved, finished. Resume took 23-25 ms.
 Live flap check, no model calls: an alert with the flapping fingerprint and a new startsAt was skipped with "open run 58b887a579b5bf40-2026-12-07T10:46:14.425Z"; the rejected runs for that fingerprint did not block.
-Findings for later: the category once came back config instead of crashloop for a missing env var; proposed commands contain &lt;value&gt; instead of <value> (from the model); the Phase 1 alert-rule fixes (max by, annotations.summary, group_by deployment) were documented but never applied; decide whether to restore them. Run A used 5 tool calls (grounding 0.75) where runs B and C on the same recording used 3; cause not confirmed. Thread ids contain ":" and work in URLs (curl sends %3A, FastAPI decodes it; covered by a test).
+Findings for later: the category once came back config instead of crashloop for a missing env var; proposed commands contain <value> instead of <value> (from the model); the Phase 1 alert-rule fixes (max by, annotations.summary, group_by deployment) were documented but never applied; decide whether to restore them. Run A used 5 tool calls (grounding 0.75) where runs B and C on the same recording used 3; cause not confirmed. Thread ids contain ":" and work in URLs (curl sends %3A, FastAPI decodes it; covered by a test).
 New script: scripts/prom_range.py prints a Prometheus range query as time ranges per series (read-only; used for the flap investigation).
 Spend in Phase 4: about $0.04 (3 posted runs + 5 started by Alertmanager).
 Hand-off to Phase 5
@@ -656,7 +655,7 @@ Results
 Tests: 46 passing (no Python code changed). RBAC proof: 45/45. Image 545 MB on disk, 95.9 MB compressed. Pod memory at rest 128Mi of 384Mi.
 Free path test: a synthetic alert (namespace phase5-test) went Alertmanager -> pod in 9.9 s and escalated before any model call.
 Live run: 40f6fd853ceb5041-2026-12-07T15:14:14.425Z, PodCrashLooping, category crashloop, confidence 0.95, grounding 0.8, 5 tool calls, correct cause (DATABASE_URL missing). Survived the pod delete (f9pf2 -> hftx4), approved.
-Findings for later: an awaiting_approval run with no timeout blocked its fingerprint for 4.5 hours (seen live); DeploymentReplicasUnavailable has the same fingerprint on every rerun of a scenario (its pod label is the kube-state-metrics pod), so the Phase 7 runner must close each DRU run; this run used 5 tool calls (dev-set max 4, cap 8); proposed commands still contain &lt;value&gt;.
+Findings for later: an awaiting_approval run with no timeout blocked its fingerprint for 4.5 hours (seen live); DeploymentReplicasUnavailable has the same fingerprint on every rerun of a scenario (its pod label is the kube-state-metrics pod), so the Phase 7 runner must close each DRU run; this run used 5 tool calls (dev-set max 4, cap 8); proposed commands still contain <value>.
 Known limits added: Secrets not encrypted at rest (k3s default), no NetworkPolicy, manual image rebuilds, 10-20 s downtime per rollout.
 Spend in Phase 5: 1 model run, about $0.005 (about $4.85 left, estimate).
 Hand-off to Phase 7
@@ -705,7 +704,7 @@ Judge-check labels first recorded as the user's own
 Later clarified: they came from a second-model review (Claude)
 Renamed to secondmodel-*, labeller field in every file, wording fixed
 Known limits
-No human check of the judge (second model only, and Claude also helped write the rubric and scenarios); small n (12 x 3, one day); 4 of 12 scenarios are the dev set; judge lenient and inconsistent, so 34/36 is an upper bound; the pod ran image 0.1.0 without the guard fix during the eval (rebuilt as 0.1.1 afterwards, see below).
+No human check of the judge (second model only, and Claude also helped write the rubric and scenarios); small n (12 x 3, one day); 4 of 12 scenarios are the dev set; judge lenient and inconsistent, so 34/36 is an upper bound. The eval ran in-process on the laptop at commit 585033d (includes the guard fix); the pod ran image 0.1.0 at the time but received no eval alerts (silence), and was rebuilt as 0.1.1 afterwards (see below).
 Tests: 46 -> 66. Spend in Phase 7: about $0.53 (dry run $0.036, full run $0.49); about $4.30 left (estimate).
 README and image 0.1.1 (2026-12-08)
 README written: headline results, architecture and graph diagrams, safety design, eval method and results, failure analysis, RBAC proof (re-run: all passed), two example traces from the eval, setup checked against the live machine.
@@ -714,3 +713,37 @@ Image 0.1.2 (2026-12-08)
 Guard: any fix kind with no runnable command left now escalates, with two reasons kept apart ("no safe fix to propose: all proposed commands blocked by the sanitizer" / "...: no runnable command proposed"); the model choosing kind none keeps the plain "no safe fix to propose". describe_pod: lists each container's declared ports (name, containerPort, protocol); an empty list means none declared. readiness-02 declares none, so its result would not change; prompt and scenario deliberately not changed, no re-run.
 Read-only check first: 0 of the 33 Phase 7 runs that reached approval had zero commands, so no Phase 7 outcome would change. The eval ran in-process at commit 585033d (meta.jsonl; no code change before 7b9f421); eval/run_eval.py now records git and git_dirty per run and per stage.
 Tests 66 -> 70 (guards +2, tools +1, eval runner +1). Built (dependency layer cached), both changes and uid 10001 checked in the image, imported next to 0.1.0/0.1.1; kubectl diff = generation + image only; rolled out; new pod Ready, 0 restarts, /healthz ok, both changes present in /app. Test alert in phase5-test escalated 0.17 s after arriving, no model call; 13 stored threads (3 approved, 10 escalated, none open). $0.
+Docs and runbook (2026-12-08)
+README gained a "How it was built" section (one row per phase) and a link to docs/RUNBOOK.md, a new operations runbook: session start and the open-runs check, approve/reject, the free end-to-end test, laptop runs, the eval and judge check, image rollout and rollback, Secret, RBAC, alerting, troubleshooting.
+Corrections to Phases 1-3 (checked 2026-12-08)
+The Phase 1-3 sections above describe the plan as written at the time. Checked read-only against the live cluster on 2026-12-08 (Helm values, Alertmanager's /api/v2/status, kubectl diff on the rules, the recordings folder). In every case the repo files (deploy/kps-values.yaml, deploy/alert-rules.yaml) match the live config; only the notes were wrong. Details and commands: docs/build-notes-corrections.md.
+Section above
+What it says
+What is true (live)
+kps-values table: routes: [] and the 'null' receiver
+routes: [] neutralizes the chart's Watchdog route
+routes was never set. The chart adds a sub-route sending Watchdog to "null", and that receiver must exist or the config is invalid. The route is live but harmless: defaultRules is off, so no Watchdog alert exists
+kps-values table: repeat_interval; Problems row "No alerts after changing the API code"
+No value; suggests 5m during development
+repeat_interval: 4h; 5m was never set. Since Phase 4 a repeat of an alert that already has a run is skipped ("already stored"), so a short repeat_interval would only add webhook traffic. For a fresh alert: delete the scenario, wait until its alert resolves (keep_firing_for: 5m), re-apply; the new startsAt gives a new thread id
+kps-values table: group_by; Recording lessons "Different deployments' alerts batched together"
+One payload per incident; deployment in group_by planned
+group_by: [alertname, namespace, pod]; deployment never added (decision 2026-12-08: document only). With max by, DeploymentReplicasUnavailable alerts have no pod label, so all of them in one namespace share a group: a second one arrives up to group_interval (1m) later in the same payload. Only a delay: POST /alerts handles each alert in a payload separately, and dedupe is per alert fingerprint, never per group
+kps-values table (missing)
+Nothing about inhibit_rules
+The chart's four severity-based inhibit_rules are live. They don't affect the lab: our rules set no severity label, and no InfoInhibitor alert exists
+alert-rules: the rule descriptions and table
+PodCrashLooping as max_over_time(...[3m]) and DeploymentReplicasUnavailable with max by, from Phase 1; no keep_firing_for
+Neither was applied in Phase 1 (until then: waiting_reason == 1 and a plain available < spec comparison). Both were applied in Phase 7 step 2 (2026-12-07): PodCrashLooping max_over_time(kube_pod_container_status_waiting_reason{namespace="scenarios",reason="CrashLoopBackOff"}[3m]) >= 1, for 1m; DeploymentReplicasUnavailable max by (namespace, deployment) (available) < max by (namespace, deployment) (spec), for 2m. All four rules have keep_firing_for: 5m (added in Phase 4: an alert keeps firing 5 min after the condition clears, so a brief gap doesn't resolve and re-fire it). live == file (kubectl diff exit 0)
+Recording lessons: DRU pod label and PodCrashLooping rows
+Fixes listed as if applied in Phase 1
+max by (namespace, deployment): applied in Phase 7 step 2 (2026-12-07). max_over_time(...[3m]) >= 1: applied in Phase 7 step 2; keep_firing_for: 5m since Phase 4
+api/main.py and recordings: alerts[] bullet
+Each alert has annotations.summary
+No rule has annotations, and none of the 38 recordings has a summary. alerts[] carries labels, startsAt and fingerprint; the agent works from the labels
+Intro step 6, api/main.py, Final recordings
+The API saves every payload; the recordings are the 7 named files
+recordings/ holds 38 committed files: the 7 named ones (used for replays) plus 31 raw <Alertname>-<status>-<epoch>.json payloads from the recording sessions. Since Phase 4 the API records payloads only with RECORD_ALERTS=1; the in-cluster agent runs with RECORD_ALERTS=0
+Postgres paragraph (Phase 2)
+Postgres will hold the run state and approvals in Phase 4
+It holds the run state (LangGraph's checkpoint tables); the approval decision lives in that state, so there is no approvals table
