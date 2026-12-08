@@ -267,6 +267,8 @@ Also list the lines to change in the project status file. Keep it short and fact
   Read the relevant section before changing a file it covers, so earlier fixes are not undone.
   NEVER EDIT IT: it is an export of the user's claude.ai master doc and gets overwritten on re-export. Put changes in
   a corrections file (e.g. `docs/build-notes-corrections.md`: section, says now, live/correct, evidence)
+- `docs/RUNBOOK.md`: day-to-day operations (session start, approve/reject, free test, eval, judge check, image
+  rollout/rollback, Secret, RBAC, alerting, troubleshooting). Keep its commands in sync when a procedure changes.
 - `docs/phase-4-notes.md`: Phase 4 files, design decisions, problems, live results and known limits.
 - `docs/phase-5-notes.md`: Phase 5 (in-cluster agent) files, design decisions, problems, live results, known limits.
 - `docs/build-plan.md`: the original plan. THIS FILE (CLAUDE.md) OVERRIDES IT. Out of date in the plan:

@@ -28,6 +28,7 @@ Stack: Python 3.12, LangGraph, gpt-4.1-mini (agent) and gpt-4.1 (judge) via lang
 - [RBAC proof](#rbac-proof)
 - [Example traces](#example-traces)
 - [Setup](#setup)
+- [How it was built](#how-it-was-built)
 - [Known limits](#known-limits)
 - [Future work](#future-work)
 - [Repository layout](#repository-layout)
@@ -402,6 +403,29 @@ uv run python -m eval.run_eval judge --out eval/results/<name>
 uv run python -m eval.report --out eval/results/<name>               # free: tables + CSV
 ```
 
+Day-to-day operations (approving runs, the free end-to-end test, image rollouts and rollback, Secret and RBAC
+changes, the eval and judge check, troubleshooting) are in [`docs/RUNBOOK.md`](docs/RUNBOOK.md).
+
+## How it was built
+
+Seven phases, each ending with a "done when" check, notes and a commit. Every phase's decisions, problems and live
+numbers are in `docs/`.
+
+| Phase | What was built | Key decisions | Details |
+|---|---|---|---|
+| 1. Lab | k3s on WSL2, trimmed kube-prometheus-stack, 4 alert rules, 4 broken scenarios, answer key, 7 runbooks, real alert recordings | Chart default rules off (they fire constantly on k3s); answer key written before any agent existed | `docs/build-notes.md` |
+| 2. Tools | 6 read-only tools, `redact()` + `clip()` on every output, Postgres runbook search | Errors returned as text; the docstring is the model's manual; tested by hand on every scenario before any model call | `docs/build-notes.md` |
+| 3 + 6. Agent and tracing | LangGraph graph, structured diagnosis and fix, guards, human approval with `interrupt()`, Langfuse | Every path tested with a fake model first; evidence as `{source, quote}` with a grounding score; guards in plain code | `docs/build-notes.md` |
+| 4. Persistence and API | Postgres checkpoints, webhook, approve/reject with a token, flap dedupe | A paused run survives a restart; one thread per `fingerprint-startsAt`; `keep_firing_for: 5m` after tracing a real flap | `docs/phase-4-notes.md` |
+| 5. In the cluster | Non-root image, namespaced read-only Role, Secret from `.env`, hardened Deployment, webhook to the Service | No executor: a human applies fixes; least privilege = exactly the tools' API calls; RBAC proof 45/45 | `docs/phase-5-notes.md` |
+| 7. Evaluation | 12 scenarios x 3 runs on real alerts, no-tools baseline, blind judge, judge check | Pre-registered answer key and rubric; baseline = the same diagnose step with no evidence; outcome scored in code | `docs/phase-7-notes.md` |
+| After 7 | README, runbook, images 0.1.1 and 0.1.2, eval pinned to `585033d`, live-config check of the notes | Guard: escalate when no runnable command is left (two reasons); declared ports in `describe_pod`; no re-run, Phase 7 numbers kept | `docs/build-notes.md`, `docs/build-notes-corrections.md` |
+
+How the plan changed: the original plan had an executor that applied approved fixes, restart/scale actions, a
+ClusterRole and replayed alerts for the eval. The build dropped the executor (the agent stays provably read-only),
+proposes cause-specific `kubectl` commands for a human, uses a namespaced Role with only the verbs the tools need,
+and evaluates on real alerts. `CLAUDE.md` lists every difference from `docs/build-plan.md`.
+
 ## Known limits
 
 - **No timeout on approval.** A run waiting for approval blocks new runs for its fingerprint until someone answers.
@@ -433,4 +457,4 @@ uv run python -m eval.report --out eval/results/<name>               # free: tab
 | `scripts/` | Run the agent on a recorded alert, RBAC proof, Prometheus range queries, runbook loader |
 | `recordings/` | Real Alertmanager payloads used during development |
 | `tests/` | 70 tests, all with fakes or stubs (no model, no cluster) |
-| `docs/` | Build notes and per-phase notes (decisions, problems, live results) |
+| `docs/` | `RUNBOOK.md` (operations), build notes and per-phase notes (decisions, problems, live results), RBAC proof, build-notes corrections |
