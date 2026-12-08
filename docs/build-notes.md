@@ -683,9 +683,9 @@ Problems hit and fixes
 Problem
 Cause
 Fix
-config-03 would have reached approval
+Guard gap found while designing config-03: a fix whose commands were all dropped as unsafe still asked for approval
 The guard dropped every unsafe command but kept the action kind
-Guard fix: all commands dropped -> kind none -> "no safe fix" escalation
+Guard fix: all commands dropped -> kind none -> "no safe fix" escalation (2 unit tests). Not triggered in the eval: in all 3 config-03 runs the model itself proposed kind none with no commands, and no run had a command dropped
 DeploymentReplicasUnavailable had the kube-state-metrics pod label and one fingerprint for every rerun
 Phase 1 max by fix missing from the live rule
 Re-applied max by (namespace, deployment); live == file

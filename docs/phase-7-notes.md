@@ -59,8 +59,10 @@ Full tables: `eval/results/phase7/results.md`; one row per run: `eval/results/ph
   - oom-02 (a leak): r3 says the container "needs more memory than its 128Mi limit", which implies raising the
     limit; the answer key says that only delays the next kill.
   - readiness-01 r1 hedges: "/healthz not served **or** not listening on port 80"; the alternative changes the fix.
-- **Escalation works.** config-03 (a missing Secret: no safe kubectl fix) escalated 3/3 with the right diagnosis,
-  thanks to the Phase 7 guard fix (step 3). The other 33 runs reached approval, as expected.
+- **Escalation works.** config-03 (a missing Secret: no safe kubectl fix) escalated 3/3 with the right diagnosis.
+  In all 3 runs the model itself proposed kind `none` with no commands, so the existing "no safe fix" rule escalated
+  it. The step 3 guard fix was not triggered (no eval run had a command dropped; corrected 2026-12-08 from
+  `runs.jsonl`, an earlier version of these notes credited the fix). The other 33 runs reached approval, as expected.
 - **Category quirk, now measured:** 3/36 crashloop runs (a missing env var or file) were filed as `config`. The root
   cause was right in all 3; it only costs category accuracy (33/36).
 - **oom-03 caveat:** the baseline gets one of three key-evidence items (`log-shipper`) from the alert's container
@@ -114,7 +116,7 @@ Full tables: `eval/results/phase7/results.md`; one row per run: `eval/results/ph
 
 | Problem | Cause | Fix |
 |---|---|---|
-| config-03 would have reached approval instead of escalating | The guard dropped every unsafe command but kept the action kind | Guard fix before any run: all commands dropped -> kind `none` -> "no safe fix" escalation (2 tests) |
+| Guard gap found while designing config-03: a fix whose commands were all dropped as unsafe still asked for approval | The guard dropped every unsafe command but kept the action kind | Guard fix before any run: all commands dropped -> kind `none` -> "no safe fix" escalation (2 tests). Not triggered in the eval: the model proposed kind `none` itself in all 3 config-03 runs |
 | DeploymentReplicasUnavailable carried the kube-state-metrics `pod` label and the same fingerprint on every rerun | Phase 1 `max by` fix was missing from the live rule | Re-applied `max by (namespace, deployment)`; live == file checked |
 | crashloop-03's alert took ~5 min; 2 CrashLoopBackOff samples in 15 min | A fast-crashing container is rarely scraped while waiting in CrashLoopBackOff | The restored `max_over_time[3m]` makes it fire; runner waits up to 600 s |
 | A 5-min scenario check moved to the background | `!` commands time out after 120 s | Long jobs run in a separate WSL terminal with `tee`; I read the file |

@@ -123,11 +123,16 @@ Details, decisions and live numbers: `docs/phase-5-notes.md`.
 
 Phase 7 (evaluation, 2026-12-08): 12 scenarios x 3 runs on real (silenced) alerts, in-process. Agent 34/36 correct
 by the blind gpt-4.1 judge (pre-registered), 31/36 by a second-model review (Claude), 0 wrong; outcome as expected
-36/36 (config-03 escalated 3/3); new variants 22/24 (judge) / 20/24 (review). No-tools baseline 0/36 (unknown 36/36);
+36/36 (config-03 escalated 3/3: the model proposed kind none itself; the step 3 guard fix was never triggered); new variants 22/24 (judge) / 20/24 (review). No-tools baseline 0/36 (unknown 36/36);
 best guess 0/12 (12 partly). Judge vs second-model review: 6/10 / 7/10 on 10 borderline runs, 31/36 on all 36; judge
 lenient on hedges/framing and inconsistent (crashloop-02 r1/r2 vs r3). Tests 46 -> 66. Spend ~$0.53.
 Details: `docs/phase-7-notes.md`; tables: `eval/results/phase7/results.md` (from `python -m eval.report`).
 LABELLER RULE: all judge-check labels are a "second-model review (Claude)", never "human"; there is no human check.
+
+README (2026-12-08): headline table, architecture + graph diagrams (Mermaid), safety design, results, failure
+analysis, RBAC proof (re-run 2026-12-08: passed), two example traces (agent:oom-03:r1 approval, agent:config-03:r1
+escalated, from `eval/results/phase7/runs.jsonl`), setup (checked against the live k3s/Helm/WSL/Docker setup),
+known limits. Every number comes from `results.md` / `phase-7-notes.md` / `runs.jsonl`.
 
 ## Open items (decide with the user)
 
@@ -140,7 +145,8 @@ LABELLER RULE: all judge-check labels are a "second-model review (Claude)", neve
   (build-notes suggests 5m for dev); build-notes says `routes: []` but the chart's Watchdog -> 'null' sub-route is
   live; build-notes rule table + line 71 correction outdated; `annotations.summary` never existed; 31 raw
   recordings undocumented. `deploy/alert-rules.yaml` is no longer frozen
-- Image: the pod runs 0.1.0 WITHOUT the Phase 7 guard fix; rebuild 0.1.1 (see "Code change -> image"). Guard edge case
+- Image: the pod runs 0.1.0 WITHOUT the Phase 7 guard fix; rebuild 0.1.1 (see "Code change -> image"). The fix was
+  never triggered in the eval (unit tests only), so this is a real but low-urgency gap. Guard edge case
   not covered: an action kind with ZERO proposed commands still reaches approval
 - Agent gap seen in Phase 7: readiness-02 (probe on 8080, nginx on 80) never states the port mismatch (0/3 by the
   second-model review); prompt or tool gap, not fixed
@@ -152,7 +158,7 @@ LABELLER RULE: all judge-check labels are a "second-model review (Claude)", neve
   fingerprint no longer comes from the kube-state-metrics pod. Before a session that breaks scenarios, check for open
   runs (read-only; script in phase-5-notes, "Checks to reuse")
 - Model quirks, prompts unchanged: category `config` instead of `crashloop` for a missing env var or file (3/36 in
-  Phase 7); commands contain `&lt;value&gt;` instead of `<value>` (every run)
+  Phase 7); commands contain `&lt;value&gt;` instead of `<value>` (when a command has a placeholder; oom-03 r1 had none)
 
 ## After each phase
 
@@ -242,7 +248,8 @@ Also list the lines to change in the project status file. Keep it short and fact
     webhook); repeat_interval 4h is undocumented (build-notes suggests 5m for dev); build-notes says `routes: []`
     but the chart's Watchdog -> 'null' sub-route is live; build-notes rule table + line 71 correction now outdated;
     `annotations.summary` never existed (0 recordings have it); 31 raw recordings undocumented
-- NEXT (do not start without the user): README with architecture diagram, setup, RBAC proof, results table, two example traces, failure analysis
+- README: DONE (see "Done"). No further phase planned; next work only when the user picks it (open items above,
+  user labels of the 5 judge disagreements, image 0.1.1)
 
 
 ## Reference docs (read when a step needs them, not every session)
