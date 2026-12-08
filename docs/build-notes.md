@@ -705,5 +705,8 @@ Judge-check labels first recorded as the user's own
 Later clarified: they came from a second-model review (Claude)
 Renamed to secondmodel-*, labeller field in every file, wording fixed
 Known limits
-No human check of the judge (second model only, and Claude also helped write the rubric and scenarios); small n (12 x 3, one day); 4 of 12 scenarios are the dev set; judge lenient and inconsistent, so 34/36 is an upper bound; the pod still runs image 0.1.0 without the guard fix.
+No human check of the judge (second model only, and Claude also helped write the rubric and scenarios); small n (12 x 3, one day); 4 of 12 scenarios are the dev set; judge lenient and inconsistent, so 34/36 is an upper bound; the pod ran image 0.1.0 without the guard fix during the eval (rebuilt as 0.1.1 afterwards, see below).
 Tests: 46 -> 66. Spend in Phase 7: about $0.53 (dry run $0.036, full run $0.49); about $4.30 left (estimate).
+README and image 0.1.1 (2026-12-08)
+README written: headline results, architecture and graph diagrams, safety design, eval method and results, failure analysis, RBAC proof (re-run: all passed), two example traces from the eval, setup checked against the live machine.
+Image 0.1.1 = 0.1.0 + the Phase 7 guard fix: git showed agent/guards.py (5 lines) as the only change to the image's contents since 0.1.0, dependencies unchanged. Built (dependency layer cached), guard line and uid 10001 checked inside the image, imported into k3s next to 0.1.0 (kept for rollback). kubectl diff showed only the image line (generation 1: no drift since Phase 5), rolled out with Recreate; new pod Ready, 0 restarts, /healthz ok, guard line present. End-to-end test: an amtool alert in phase5-test reached the new pod (POST /alerts 200) and escalated 0.37 s later before any model call; the pod sees 12 stored threads (the 11 from before the rollout plus the test; 3 approved, 9 escalated, none open). No model calls, $0.

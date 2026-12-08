@@ -38,7 +38,8 @@ The agent is read-only: a human applies approved fixes. There is no executor ser
 - kube-prometheus-stack release `kps` in namespace `monitoring`; Postgres (postgres:16-alpine) in `triage`; broken test apps in `scenarios`
 - Model: OpenAI gpt-4.1-mini via langchain-openai and `init_chat_model` (`LLM_MODEL=openai:gpt-4.1-mini`)
 - Tracing: Langfuse Cloud (SDK v5, `LANGFUSE_BASE_URL`), one session per incident (`thread_id`)
-- In-cluster agent (Phase 5): Deployment + Service `triage-agent` in `triage`, image `triage-agent:0.1.0`
+- In-cluster agent (Phase 5): Deployment + Service `triage-agent` in `triage`, image `triage-agent:0.1.1`
+  (0.1.0 + the Phase 7 guard fix, rolled out 2026-12-08; 0.1.0 kept in k3s for rollback)
   (imported into k3s, `imagePullPolicy: Never`), Secret `triage-agent` (never in git), ServiceAccount `triage-agent`
   (read-only Role in `scenarios`). Alertmanager webhook: `http://triage-agent.triage.svc:8080/alerts`
   - Approve/reject: `kubectl -n triage port-forward svc/triage-agent 18080:8080` (WSL terminal; it dies when the pod
@@ -145,8 +146,9 @@ known limits. Every number comes from `results.md` / `phase-7-notes.md` / `runs.
   (build-notes suggests 5m for dev); build-notes says `routes: []` but the chart's Watchdog -> 'null' sub-route is
   live; build-notes rule table + line 71 correction outdated; `annotations.summary` never existed; 31 raw
   recordings undocumented. `deploy/alert-rules.yaml` is no longer frozen
-- Image: the pod runs 0.1.0 WITHOUT the Phase 7 guard fix; rebuild 0.1.1 (see "Code change -> image"). The fix was
-  never triggered in the eval (unit tests only), so this is a real but low-urgency gap. Guard edge case
+- Image: DONE 2026-12-08, the pod runs 0.1.1 with the Phase 7 guard fix (built, imported, `kubectl diff` = image
+  line only, rolled out; pod Ready, guard line present in /app). The fix was never triggered in the eval (unit tests
+  only). Still open, user decides: guard edge case
   not covered: an action kind with ZERO proposed commands still reaches approval
 - Agent gap seen in Phase 7: readiness-02 (probe on 8080, nginx on 80) never states the port mismatch (0/3 by the
   second-model review); prompt or tool gap, not fixed
@@ -249,7 +251,7 @@ Also list the lines to change in the project status file. Keep it short and fact
     but the chart's Watchdog -> 'null' sub-route is live; build-notes rule table + line 71 correction now outdated;
     `annotations.summary` never existed (0 recordings have it); 31 raw recordings undocumented
 - README: DONE (see "Done"). No further phase planned; next work only when the user picks it (open items above,
-  user labels of the 5 judge disagreements, image 0.1.1)
+  user labels of the 5 judge disagreements)
 
 
 ## Reference docs (read when a step needs them, not every session)

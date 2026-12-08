@@ -132,7 +132,8 @@ Full tables: `eval/results/phase7/results.md`; one row per run: `eval/results/ph
 - **Dev-set overlap:** 4 of 12 scenarios are the ones the prompts were tuned on; the new variants are reported separately.
 - **The judge is lenient and inconsistent** (see above); the pre-registered 34/36 is an upper bound.
 - **2 judge labels were visible in this chat before the borderline labelling**; whether the reviewer saw them is unknown.
-- **In-process, not the pod:** the pod still runs image 0.1.0 without the step 3 guard fix (rebuild 0.1.1 later).
+- **In-process, not the pod:** the pod ran image 0.1.0 without the step 3 guard fix during
+  Phase 7; rebuilt and rolled out as 0.1.1 on 2026-12-08, after the eval.
 
 ## Test results
 

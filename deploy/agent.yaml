@@ -4,7 +4,8 @@
 #   deploy/agent-rbac.yaml          ServiceAccount triage-agent (read-only Role in `scenarios`)
 #   Secret triage-agent (triage)    OPENAI_API_KEY, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY,
 #                                   APPROVAL_TOKEN, DATABASE_URL (created on the command line, not in git)
-#   image triage-agent:0.1.0        imported into k3s containerd (no registry)
+#   image triage-agent:0.1.1        imported into k3s containerd (no registry); 0.1.1 = 0.1.0 + the
+#                                   Phase 7 guard fix (agent/guards.py). 0.1.0 is kept for rollback
 #
 # Non-secret settings are here in plain sight; secrets come only from the Secret.
 apiVersion: apps/v1
@@ -32,7 +33,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: api
-          image: triage-agent:0.1.0
+          image: triage-agent:0.1.1
           imagePullPolicy: Never        # imported with `k3s ctr images import`; never pull
           ports:
             - name: http

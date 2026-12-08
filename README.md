@@ -345,8 +345,8 @@ uv run python scripts/load_runbooks.py        # runbooks/ -> Postgres full-text 
 
 ```bash
 sudo systemctl start docker                   # Docker is only needed to build; the user is not in the docker group
-sudo docker build -t triage-agent:0.1.0 .
-sudo docker save --platform linux/amd64 triage-agent:0.1.0 | sudo k3s ctr images import -
+sudo docker build -t triage-agent:0.1.1 .   # the tag must match deploy/agent.yaml
+sudo docker save --platform linux/amd64 triage-agent:0.1.1 | sudo k3s ctr images import -
 sudo systemctl stop docker.socket docker
 kubectl apply -f deploy/agent-rbac.yaml
 # Secret triage-agent: OPENAI_API_KEY, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, APPROVAL_TOKEN, DATABASE_URL
@@ -405,7 +405,6 @@ uv run python -m eval.report --out eval/results/<name>               # free: tab
 - **One replica, one worker.** The running set and the start lock are process-local, so a second pod would mean
   duplicate runs. The Deployment uses `Recreate`: ~10-20 s of downtime per rollout (Alertmanager retries).
 - **A run killed mid-gather is not resumed.** It shows as `stopped`; runs paused at approval do resume.
-- **The in-cluster image (0.1.0) predates the eval's guard fix.** The eval ran in-process with the fixed code.
 - **Cluster hardening is basic.** Secrets are not encrypted at rest (the k3s default), there is no NetworkPolicy, and
   image builds are manual (no registry, no CI).
 - **Model quirk.** When a proposed command needs a placeholder, the model writes `&lt;value&gt;` instead of `<value>`.
