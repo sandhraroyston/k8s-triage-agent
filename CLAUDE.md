@@ -196,7 +196,22 @@ Also list the lines to change in the project status file. Keep it short and fact
     0/3 (2 unknown), bestguess partly_correct; judge ~$0.0034/call. Found + fixed: the 30 s margin in the stale-alert
     filter picked up an aborted attempt's alert (deleted pod); preflight now fails loudly; stdout line-buffered.
     expected.yaml and rubric.md are FROZEN from here
-  - Step 8 NEXT: full run into `eval/results/phase7` (command in the step 7 reply: agent && baseline && bestguess &&
+  - Step 8 DONE (2026-12-08, commit 7b9f421, ~$0.50): judge agent 34/36 correct (2 partly: readiness-02 r2,
+    crashloop-02 r3), baseline 36/36 wrong, bestguess 12/12 partly_correct; 36/36 outcomes as expected (config-03
+    escalated 3/3). Silence 9adce477 EXPIRED: broken scenarios reach the in-cluster pod again (paid runs)
+  - Step 9 DONE: `eval/handcheck.py` make|score (10 chosen borderline runs, blind H01-H10, seed 9),
+    `tests/test_handcheck.py` (2); user labels in `eval/results/phase7/handcheck-labels.yaml`. Judge vs user:
+    exact 6/10, binary 7/10. Judge more lenient than the user on hedges (agent readiness-01 r1) and on "limit too
+    low" framing of the leak (agent oom-02 r3, bestguess oom-02); stricter on agent crashloop-02 r3 (asked for
+    "nothing mounted"), while r1/r2 with near-identical text were judged correct = judge inconsistency at temp 0.
+    Caveat: user had seen 2 judge labels in chat before labelling.
+  - Step 9b (user, 2026-12-08): user labels ALL 36 agent runs blind (`--set agent`: humanlabel-agent.md,
+    -labels.yaml, -key.json; ids A01-A36, seed 36; includes the 6 hand-checked agent runs again = self-consistency).
+  - Step 10 reporting (user decision): pre-registered judge numbers as planned; human-labelled agent accuracy over
+    36; judge vs human agreement (exact + binary) on the 10 borderline and on all 36; the two judge weaknesses
+    (lenient on hedges / limit-vs-leak framing; inconsistent: crashloop-02 r1/r2 correct vs r3 partly). Rubric
+    and judge outputs stay unchanged. Commit after
+  - (was step 8) full run into `eval/results/phase7` (command in the step 7 reply: agent && baseline && bestguess &&
     judge, each `| tee eval/results/phase7-<stage>.log`, WSL terminal, ~1 h, ~$0.45). Before it: silence still
     active (extend if needed), port-forwards 9090 + 5432 running, `scenarios` empty, steps 5-7 committed
   - Step 2 DONE (applied 2026-12-07): PodCrashLooping `max_over_time(...[3m]) >= 1`, DeploymentReplicasUnavailable

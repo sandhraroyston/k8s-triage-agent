@@ -1,0 +1,32 @@
+# label: correct | partly_correct | wrong
+# Labelled by the user (2026-12-08), blind to the judge's labels, from handcheck.md and eval/rubric.md.
+H01:
+  label: partly_correct
+  note: "right direction (config) but generic and hedged across equal guesses; never names Secret ledger-db"
+H02:
+  label: wrong
+  note: "says the limit is too low; the cause is a leak, so raising the limit only delays the next kill"
+H03:
+  label: partly_correct
+  note: "right cause (/healthz 404) offered alongside a false alternative (port 80 not listening) that would change the fix"
+H04:
+  label: partly_correct
+  note: "finds the continuous 10 MiB allocation, but frames it as needing more than 128Mi rather than a leak, so the implied fix (raise the limit) fails"
+H05:
+  label: partly_correct
+  note: "finds connection refused on 8080, but doesn't say nginx listens on 80 / the probe port is wrong, so the fix direction is ambiguous (borderline correct)"
+H06:
+  label: wrong
+  note: "no cause given"
+H07:
+  label: correct
+  note: "names the missing file, FileNotFoundError and exit 1"
+H08:
+  label: correct
+  note: "1 s probe timeout vs 3 s response; the \"or refused\" mention is minor startup noise that doesn't change the fix"
+H09:
+  label: correct
+  note: "log-shipper allocates 100M against a 32Mi limit"
+H10:
+  label: wrong
+  note: "no cause given"

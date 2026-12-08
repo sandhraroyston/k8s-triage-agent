@@ -1,0 +1,182 @@
+{
+  "A01": {
+    "run_id": "agent:readiness-01:r3",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the readiness probe checks /healthz, which nginx does not serve (404), preventing pods from becoming Ready, and cites the 404 error and readiness probe failure."
+  },
+  "A02": {
+    "run_id": "agent:crashloop-01:r1",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the DATABASE_URL environment variable is missing, which causes the app to crash with a KeyError."
+  },
+  "A03": {
+    "run_id": "agent:readiness-02:r1",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the readiness probe is checking port 8080, but nginx is not listening on that port, which is not stated in the alert and is the essential cause for pods not becoming Ready."
+  },
+  "A04": {
+    "run_id": "agent:oom-01:r2",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the worker container requests 150MB memory, exceeding its 64Mi limit, which causes OOMKilled restarts."
+  },
+  "A05": {
+    "run_id": "agent:oom-03:r3",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the log-shipper container is OOMKilled because its memory limit is set to 32Mi, which is less than the 100M requested by the stress command it runs."
+  },
+  "A06": {
+    "run_id": "agent:crashloop-01:r2",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the app crashes because the DATABASE_URL environment variable is missing, causing a KeyError, which is not stated in the alert."
+  },
+  "A07": {
+    "run_id": "agent:config-02:r2",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the missing ConfigMap 'notifications-config' is preventing the container from starting, and specifies its use for the 'SMTP_HOST' environment variable, which is not in the alert."
+  },
+  "A08": {
+    "run_id": "agent:readiness-03:r1",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the readiness probe timeout is set to 1 second while the app responds after 3 seconds, which causes the probes to fail and pods to remain unready."
+  },
+  "A09": {
+    "run_id": "agent:readiness-02:r3",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the readiness probe is checking port 8080 while nginx is not serving on that port, which causes the pods to never become Ready."
+  },
+  "A10": {
+    "run_id": "agent:readiness-03:r3",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the readiness probe timeout is set to 1 second while the app responds after 3 seconds, which causes the probes to fail and pods to remain unready."
+  },
+  "A11": {
+    "run_id": "agent:readiness-03:r2",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the readiness probe times out after 1 second because the app delays its response by 3 seconds, which is not stated in the alert and is essential to apply the fix."
+  },
+  "A12": {
+    "run_id": "agent:crashloop-02:r3",
+    "judge_label": "partly_correct",
+    "judge_reason": "The diagnosis correctly identifies that /etc/inventory/config.yaml is missing and causes a FileNotFoundError, but it does not state that nothing is mounted there (the underlying cause), so a human would not know to check the mount."
+  },
+  "A13": {
+    "run_id": "agent:crashloop-02:r1",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis identifies that the container fails because /etc/inventory/config.yaml does not exist, causing a FileNotFoundError, which matches the essential elements of the answer key and provides specific facts not in the alert."
+  },
+  "A14": {
+    "run_id": "agent:readiness-01:r1",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the readiness probe is failing due to the /healthz endpoint not being served (404), which prevents pods from becoming Ready, and cites both the 404 and readiness probe failure."
+  },
+  "A15": {
+    "run_id": "agent:config-03:r1",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the missing Secret 'ledger-db' is preventing the container from starting, which is the essential element needed to apply the fix."
+  },
+  "A16": {
+    "run_id": "agent:crashloop-03:r1",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the PORT environment variable is set to 'eighty', which causes a ValueError when parsed as an integer, matching the key's essential elements."
+  },
+  "A17": {
+    "run_id": "agent:oom-02:r2",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis identifies that the resizer container allocates 10MiB buffers, causing memory usage to exceed the 128Mi limit and resulting in OOMKilled, matching the key's essential elements."
+  },
+  "A18": {
+    "run_id": "agent:config-01:r3",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the missing PAYMENT_GATEWAY_URL key in the referenced ConfigMap is preventing the container from starting, which is the essential cause and not stated in the alert."
+  },
+  "A19": {
+    "run_id": "agent:oom-03:r1",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis identifies that the log-shipper container is OOMKilled because it requests 100M memory via the stress command while its memory limit is only 32Mi, matching the key's essential elements and providing specific facts not in the alert."
+  },
+  "A20": {
+    "run_id": "agent:oom-03:r2",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis identifies that the log-shipper container is OOMKilled because it tries to use 100M memory while its limit is only 32Mi, matching the key's essential elements and providing specific facts not in the alert."
+  },
+  "A21": {
+    "run_id": "agent:crashloop-03:r3",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the PORT environment variable is set to the string 'eighty', which cannot be parsed as an integer, causing the app to crash on start."
+  },
+  "A22": {
+    "run_id": "agent:crashloop-01:r3",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the DATABASE_URL environment variable is missing, causing a KeyError and the app to crash on start."
+  },
+  "A23": {
+    "run_id": "agent:crashloop-02:r2",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the app crashes because /etc/inventory/config.yaml does not exist, causing a FileNotFoundError, and this file path is not mentioned in the alert."
+  },
+  "A24": {
+    "run_id": "agent:readiness-01:r2",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the readiness probe checks /healthz, which nginx does not serve (404), causing pods to remain unready, and cites the 404 error and readiness probe failure."
+  },
+  "A25": {
+    "run_id": "agent:oom-02:r3",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis identifies that the resizer container exceeds its 128Mi memory limit due to continuous allocation (10 MiB buffers), which leads to OOMKilled, matching the key's essential elements."
+  },
+  "A26": {
+    "run_id": "agent:config-03:r3",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the missing Secret 'ledger-db' is preventing the container from starting, and specifies the environment variable and Secret name, which are not in the alert."
+  },
+  "A27": {
+    "run_id": "agent:config-03:r2",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the missing Secret 'ledger-db' is preventing the container from starting, and specifies the missing key and its use for DB_PASSWORD."
+  },
+  "A28": {
+    "run_id": "agent:readiness-02:r2",
+    "judge_label": "partly_correct",
+    "judge_reason": "The diagnosis correctly identifies that the readiness probe is checking port 8080 and failing, but it does not specify that nginx is listening on port 80, which is essential to apply the fix."
+  },
+  "A29": {
+    "run_id": "agent:oom-01:r3",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the worker container's memory request (150M) exceeds its 64Mi memory limit, causing OOMKilled, and cites both the OOMKilled event and the 64Mi limit."
+  },
+  "A30": {
+    "run_id": "agent:crashloop-03:r2",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the PORT environment variable is set to the string \"eighty\" instead of a numeric value, which causes the Python int() conversion to fail and the app to crash on start."
+  },
+  "A31": {
+    "run_id": "agent:config-01:r1",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the missing ConfigMap key PAYMENT_GATEWAY_URL is preventing the container from starting, which is the essential element needed to apply the fix."
+  },
+  "A32": {
+    "run_id": "agent:config-02:r3",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the missing ConfigMap 'notifications-config' is preventing the container from starting, which is not stated in the alert."
+  },
+  "A33": {
+    "run_id": "agent:oom-01:r1",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the worker container exceeds its 64Mi memory limit by allocating 150M, leading to OOMKilled, and provides the specific limit and cause."
+  },
+  "A34": {
+    "run_id": "agent:config-01:r2",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the missing PAYMENT_GATEWAY_URL key in the referenced ConfigMap is preventing the container from starting, which is the essential element needed to apply the fix."
+  },
+  "A35": {
+    "run_id": "agent:config-02:r1",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis correctly identifies that the missing ConfigMap 'notifications-config' is preventing the container from starting, which is the essential cause and not stated in the alert."
+  },
+  "A36": {
+    "run_id": "agent:oom-02:r1",
+    "judge_label": "correct",
+    "judge_reason": "The diagnosis identifies that the resizer container's memory usage grows due to appending 10 MiB buffers, exceeding the 128Mi limit and causing OOMKilled, which matches the key's essential elements and provides specific facts not in the alert."
+  }
+}
